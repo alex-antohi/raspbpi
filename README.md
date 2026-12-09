@@ -10,7 +10,9 @@ One Python process that turns a Raspberry Pi 3 into a home server: ad-block DNS,
 
 ## Screenshots
 
-<!-- TODO: add dashboard screenshot docs/screenshots/dashboard.png -->
+<img src="docs/screenshots/dashboard.jpg" width="300" alt="raspbpi dashboard on a phone, demo mode: ad block stats, modules and Pi health">
+
+*The dashboard on a phone, in demo mode (`raspbpi serve --demo`).*
 
 ## Features
 
