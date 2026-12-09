@@ -1,0 +1,6 @@
+aiohttp>=3.9
+dnslib>=0.9.24
+PyYAML>=6.0
+discord.py[voice]>=2.7
+davey>=0.1.7,<0.2
+yt-dlp[default]>=2026.10.26

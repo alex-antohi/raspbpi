@@ -1,0 +1,12 @@
+// Lets the raspbpi service (unprivileged user "raspbpi") reboot and power off
+// the Pi from the dashboard. Installed by install.sh to /etc/polkit-1/rules.d/.
+// Delete this file to take that ability away (and set web.allow_power: false).
+polkit.addRule(function (action, subject) {
+    if (subject.user == "raspbpi" && (
+            action.id == "org.freedesktop.login1.reboot" ||
+            action.id == "org.freedesktop.login1.reboot-multiple-sessions" ||
+            action.id == "org.freedesktop.login1.power-off" ||
+            action.id == "org.freedesktop.login1.power-off-multiple-sessions")) {
+        return polkit.Result.YES;
+    }
+});

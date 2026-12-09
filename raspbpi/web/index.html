@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181b21" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>raspbpi</title>
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #ffffff; --text: #16191d; --muted: #6b7280; --border: #e3e6ea;
+    --accent: #2563eb; --accent-text: #fff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c; --chip: #eef1f5;
+    --top: 52px; --tabs: 62px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --card: #181b21; --text: #e6e8eb; --muted: #9aa3ae; --border: #2a2f37;
+            --accent: #60a5fa; --accent-text: #0f1115; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --chip: #232830; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-padding-top: calc(var(--top) + 10px); }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text);
+         padding-bottom: calc(var(--tabs) + 12px); }
+  a { color: var(--accent); }
+  header.top { position: sticky; top: 0; z-index: 5; height: var(--top); padding: 0 16px;
+               display: flex; align-items: center; gap: 10px; background: var(--card); border-bottom: 1px solid var(--border); }
+  header .title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  header .title span { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spacer { flex: 1; }
+  .conn { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .conn.on { background: var(--ok); } .conn.off { background: var(--bad); }
+
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+             height: var(--tabs);
+             background: var(--card); border-top: 1px solid var(--border); }
+  nav.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted);
+               text-decoration: none; font-size: 11px; font-weight: 600; }
+  nav.tabs a.active { color: var(--accent); }
+  nav.tabs svg { width: 24px; height: 24px; }
+  @media (min-width: 900px) {
+    body { padding-bottom: 40px; }
+    nav.tabs { position: sticky; top: var(--top); bottom: auto; height: 48px; padding: 0; display: flex; justify-content: center; gap: 4px; border-top: 0; border-bottom: 1px solid var(--border); }
+    nav.tabs a { flex-direction: row; gap: 8px; font-size: 14px; padding: 0 18px; }
+    nav.tabs svg { width: 20px; height: 20px; }
+  }
+
+  main { max-width: 980px; margin: 0 auto; padding: 14px 16px; }
+  .view { display: none; } .view.active { display: block; }
+  h2 { font-size: 13px; margin: 22px 2px 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; min-width: 0; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .err { color: var(--bad); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+  .banner { background: var(--chip); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; }
+  .banner.bad { color: var(--bad); }
+
+  button, .btn { font: inherit; font-weight: 600; border: 1px solid var(--border); background: var(--chip); color: var(--text);
+                 border-radius: 10px; padding: 0 14px; min-height: 44px; cursor: pointer; text-decoration: none; display: inline-flex;
+                 align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.danger { color: var(--bad); }
+  button.icon { width: 52px; padding: 0; font-size: 20px; }
+  button.sm { min-height: 34px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+  button:disabled { opacity: .45; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btnrow.grow > * { flex: 1; }
+  input, select { font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); min-width: 0; width: 100%; }
+  input[type=range] { padding: 0; min-height: 32px; accent-color: var(--accent); }
+  input[type=checkbox] { width: 20px; min-height: 20px; accent-color: var(--accent); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; color: var(--text); text-decoration: none; min-width: 0; display: block; }
+  .card .tile { background: var(--chip); border: 0; }
+  .tile .l { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .v { font-size: 26px; font-weight: 700; margin: 2px 0; }
+  .tile .s { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile.off .v { color: var(--muted); }
+
+  .list { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); min-width: 0; }
+  .item:first-child { border-top: 0; }
+  .item-main { flex: 1; min-width: 0; cursor: pointer; }
+  .item-title { font-weight: 650; display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-title.trunc { display: block; }
+  .item-sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .details { padding: 0 14px 14px; }
+  .badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-weight: 700; flex: none; }
+  .badge.running { color: var(--ok); } .badge.failed, .badge.unavailable, .badge.blocked { color: var(--bad); }
+  .badge.starting, .badge.stopping, .badge.paused { color: var(--warn); }
+
+  .switch { width: 52px; min-height: 32px; height: 32px; border-radius: 999px; padding: 0; position: relative; background: var(--border); border: 0; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px #0004; }
+  .switch.on { background: var(--ok); } .switch.on::after { left: 23px; }
+
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 8px 0 0; font-size: 14px; }
+  dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 12px; }
+  .bars div { flex: 1; background: var(--accent); opacity: .5; border-radius: 2px 2px 0 0; min-height: 1px; position: relative; }
+  .bars div span { position: absolute; bottom: 0; left: 0; right: 0; background: var(--bad); border-radius: 2px 2px 0 0; }
+  .spark { width: 100%; height: 48px; display: block; margin-top: 6px; }
+  .seg { display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 8px; }
+  .seg button { min-height: 34px; border: 0; background: transparent; font-size: 13px; }
+  .seg button.on { background: var(--card); box-shadow: 0 1px 2px #0002; }
+  .q-blocked { color: var(--bad); } .q-cached, .q-forwarded { color: var(--muted); } .q-local { color: var(--ok); } .q-failed { color: var(--warn); }
+  ol { margin: 4px 0 0; padding-left: 22px; } li { overflow-wrap: anywhere; margin: 2px 0; }
+  details { margin-bottom: 12px; } details > summary { cursor: pointer; font-weight: 650; padding: 4px 2px; list-style-position: inside; }
+
+  .np { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .np img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; background: var(--chip); }
+  .np .t { font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .prog { height: 6px; background: var(--chip); border-radius: 3px; margin: 12px 0 4px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--accent); width: 0; }
+  .ctrl { display: flex; gap: 8px; justify-content: space-between; margin-top: 10px; }
+  .ctrl button { flex: 1; font-size: 20px; padding: 0; }
+  .vol { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .vol span { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .alert { display: flex; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); cursor: pointer; }
+  .alert:first-child { border-top: 0; }
+  .alert .bar { width: 4px; border-radius: 2px; background: var(--muted); flex: none; }
+  .alert.p4 .bar, .alert.p5 .bar { background: var(--bad); } .alert.p3 .bar { background: var(--accent); }
+  .alert .body { min-width: 0; flex: 1; }
+  .alert .msg { color: var(--muted); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-line; }
+  code.topic { font-size: 15px; background: var(--chip); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
+  .logbox { height: max(320px, calc(100dvh - var(--top) - var(--tabs) - 190px)); overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 8px 10px; }
+  .log { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 0; }
+  .log .lv { font-weight: 700; } .log .lg { color: var(--accent); }
+  .L-WARNING .lv { color: var(--warn); } .L-ERROR .lv, .L-CRITICAL .lv, .L-ERROR, .L-CRITICAL { color: var(--bad); } .L-DEBUG { color: var(--muted); }
+  .filters { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+  .filters label { display: flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
+
+  .gbar { padding: 10px 12px; }
+  .gsearch { position: sticky; top: var(--top); z-index: 3; background: var(--bg); padding: 6px 0; margin: -6px 0 6px; }
+  .gtop { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .searchwrap { position: relative; }
+  .searchwrap input { min-height: 42px; padding-left: 40px; padding-right: 42px; }
+  .searchwrap .sicon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+  .searchwrap input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+  #grocSearchClear { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 16px; }
+  .langrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-weight: 600; }
+  .seg.langseg { margin-bottom: 0; }
+  .budgetgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .budgetgrid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; min-width: 0; }
+  .budgetline { font-size: 13px; font-weight: 650; margin-top: 2px; }
+  .bok { color: var(--ok); } .bbad { color: var(--bad); }
+  #budgetSummary { font-weight: 600; margin-left: 8px; }
+  #budgetCard[open] #budgetSummary { display: none; }  /* shown only when folded */
+  #budgetBody dl { margin-top: 12px; }
+  @media (min-width: 900px) { .gsearch { top: calc(var(--top) + 48px); } }
+  .gbar .v { font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .gbar .seg { margin: 0; flex: none; }
+  .gbar .seg button { padding: 0 16px; }
+  .gitem.on { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+  .gname { font-weight: 650; overflow-wrap: anywhere; }
+  .gsub { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 2px; }
+  .gright { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+  .gline { font-weight: 650; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stepper { display: flex; align-items: center; gap: 2px; }
+  .stepper button { width: 44px; min-height: 40px; padding: 0; font-size: 22px; line-height: 1; }
+  .stepper span { min-width: 30px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gtools { display: flex; gap: 4px; margin-top: 4px; }
+  .gtools button { min-height: 30px; min-width: 38px; padding: 0 8px; font-size: 15px; border-radius: 10px; }
+  .scanrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+  .scanrow.off .scanfields { opacity: .45; }
+  .scanrow input[type=checkbox] { width: 22px; height: 22px; margin-top: 10px; flex: none; }
+  .scanfields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .scangrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scanfields select, .scanfields input { width: 100%; font-size: 16px; }
+  .scanhint { font-size: 12px; color: var(--accent); font-weight: 600; }
+  #scanRaw { white-space: pre-wrap; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 260px; overflow: auto; }
+  .scanbusy { display: flex; align-items: center; gap: 12px; padding: 18px 0; }
+  .spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin .9s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; padding: max(6vh, env(safe-area-inset-top)) 16px 16px; overflow-y: auto; }
+  .sheet[hidden] { display: none; }
+  .sheet .card { width: 100%; max-width: 480px; margin: 0; }
+  .sheet form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .sheet label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .sheet input { font-size: 16px; }
+  button.chip { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 999px; }
+  .gcheck { cursor: pointer; }
+  .gcheck .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800; color: #fff; }
+  .gcheck.done .box { background: var(--ok); border-color: var(--ok); }
+  .gcheck.done .gname, .gcheck.done .gline { text-decoration: line-through; color: var(--muted); }
+  #grocText { width: 100%; min-height: 180px; margin-top: 10px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+  #toast { position: fixed; left: 50%; bottom: calc(var(--tabs) + 14px); transform: translateX(-50%); z-index: 9;
+           background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none;
+           max-width: calc(100vw - 32px); font-size: 14px; }
+  #toast.show { opacity: .96; }
+  @media (min-width: 900px) { #toast { bottom: 24px; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="/icons/icon.svg" alt="" width="30" height="30">
+  <div class="title"><b>raspbpi</b><span id="host" class="muted"></span></div>
+  <span class="spacer"></span>
+  <span id="conn" class="conn"></span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n>Home</span></a>
+  <a href="#adblock" data-tab="adblock" data-module="adblock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span data-i18n>Ad block</span></a>
+  <a href="#music" data-tab="music" data-module="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span data-i18n>Music</span></a>
+  <a href="#groceries" data-tab="groceries" data-module="groceries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"/></svg><span data-i18n>Groceries</span></a>
+  <a href="#system" data-tab="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg><span data-i18n>System</span></a>
+  <a href="#logs" data-tab="logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n>Logs</span></a>
+</nav>
+
+<main>
+  <div id="banner" class="banner" hidden></div>
+
+  <section id="login" class="card" hidden>
+    <h3 data-i18n>Connect to your Pi</h3>
+    <p class="muted" data-i18n-html>Enter the dashboard code (the installer printed it; on the Pi, <code>sudo raspbpi token</code> shows it). It is saved on this device.</p>
+    <form id="loginForm" class="btnrow grow"><input type="text" id="tokenInput" data-i18n-ph="e.g. k7m4p2" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"><button class="primary" data-i18n>Connect</button></form>
+    <div id="loginError" class="err" hidden></div>
+    <div class="seg langseg" style="margin-top:14px"><button data-act="lang" data-v="ro">Română</button><button data-act="lang" data-v="en">English</button></div>
+  </section>
+
+  <section class="view" id="view-home">
+    <div id="homeAlerts"></div>
+    <div id="homeTiles" class="tiles"></div>
+    <div id="homeActions" class="btnrow grow"></div>
+    <h2 data-i18n>Modules</h2>
+    <div id="moduleList" class="list"></div>
+  </section>
+
+  <section class="view" id="view-adblock">
+    <div id="adbBody"></div>
+    <div id="adbStatic">
+      <form id="domainForm" class="card">
+        <h3 data-i18n>Check or change a domain</h3>
+        <input name="domain" data-i18n-ph="e.g. ads.example.com" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
+        <div class="btnrow grow"><button name="check" data-i18n>Check</button><button name="allow" data-i18n>Allow</button><button name="deny" data-i18n>Block</button></div>
+        <div id="domainResult" class="small" style="margin-top:8px"></div>
+      </form>
+      <h2 data-i18n>Recent queries</h2>
+      <div class="seg" id="adbFilter"><button data-act="adbfilter" data-v="" class="on" data-i18n>All</button><button data-act="adbfilter" data-v="blocked" data-i18n>Blocked</button></div>
+      <div id="adbLog" class="list"></div>
+      <div id="adbTop"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-music">
+    <form id="songForm" class="card" hidden>
+      <h3 data-i18n>Add a song</h3>
+      <select name="guild" hidden></select>
+      <div class="btnrow grow" style="margin-top:0"><input name="query" data-i18n-ph="Song name or URL" autocomplete="off"><button class="primary" style="flex:0 0 auto" data-i18n>Add</button></div>
+    </form>
+    <div id="musicBody"></div>
+  </section>
+
+  <section class="view" id="view-groceries">
+    <div id="grocEmpty"></div>
+    <div id="grocMain" hidden>
+      <div class="card gbar">
+        <div class="gtop">
+          <div><div class="muted small" style="font-weight:600" data-i18n>LIST TOTAL</div><div class="v" id="grocTotal">0.00</div><div class="muted small" id="grocCount"></div><div id="grocBudgetLine" class="budgetline" hidden></div></div>
+          <div class="seg" id="grocMode"><button data-act="grocmode" data-v="pick" class="on" data-i18n>Pick</button><button data-act="grocmode" data-v="list" data-i18n>List</button></div>
+        </div>
+      </div>
+      <div class="gsearch">
+        <div class="searchwrap">
+          <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="grocSearch" type="search" data-i18n-ph="Search items…" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false">
+          <button id="grocSearchClear" type="button" hidden>✕</button>
+        </div>
+      </div>
+      <details class="card" id="budgetCard" data-id="budget" open>
+        <summary><span data-i18n>Budget</span><span id="budgetSummary" class="muted small"></span></summary>
+        <div class="budgetgrid">
+          <label><span data-i18n>Your budget</span><input id="budgetInput" inputmode="decimal" autocomplete="off" data-i18n-ph="e.g. 1500"></label>
+          <label><span data-i18n>Payday (day of month)</span><input id="paydayInput" type="number" min="1" max="31" inputmode="numeric"></label>
+        </div>
+        <div id="budgetBody"></div>
+      </details>
+      <div id="grocPick">
+        <div class="btnrow grow"><button data-act="grocnew" class="primary" data-i18n>+ Add item</button><button data-act="grocscan" class="primary" data-i18n>📷 Scan receipt</button></div>
+        <input type="file" id="grocScanInput" accept="image/*" capture="environment" hidden>
+        <div class="btnrow grow"><button data-act="grocusual" data-i18n>Repeat last shop</button><button data-act="grocclear" data-scope="all" class="danger" data-i18n>Clear list</button></div>
+        <div id="grocCatalog"></div>
+      </div>
+      <div id="grocList" hidden>
+        <div id="grocListBody"></div>
+        <div class="btnrow grow"><button data-act="grocshare" class="primary" data-i18n>Share / copy list</button><button data-act="grocclear" data-scope="checked" data-i18n>Remove ticked</button></div>
+        <textarea id="grocText" readonly hidden></textarea>
+      </div>
+    </div>
+    <details class="card" id="grocFileCard" data-id="grocfile" style="margin-top:12px">
+      <summary data-i18n>Price list (CSV)</summary>
+      <div id="grocFile" class="small" style="margin-top:6px"></div>
+      <div class="btnrow grow"><button data-act="grocpick" data-i18n>Upload new CSV</button><button data-act="grocdownload" data-i18n>Download current</button></div>
+      <div class="btnrow grow" id="grocUndoRow" hidden><button data-act="grocundo" data-i18n>Undo last change</button></div>
+      <input type="file" id="grocUpload" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden>
+    </details>
+    <div class="sheet" id="grocScanSheet" hidden>
+      <div class="card">
+        <h3 data-i18n>Scanned receipt</h3>
+        <form id="scanForm" autocomplete="off">
+          <div id="scanBody"></div>
+          <div class="btnrow grow"><button type="button" data-act="grocscanclose" data-i18n>Cancel</button><button type="submit" class="primary" id="scanSave" data-i18n>Save to CSV</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="sheet" id="grocSheet" hidden>
+      <div class="card">
+        <h3 id="grocFormTitle"></h3>
+        <form id="grocForm" autocomplete="off">
+          <label><span data-i18n>Name</span><input id="gfName" maxlength="120" autocorrect="off"></label>
+          <label><span data-i18n>Category</span><input id="gfCat" list="gfCats" maxlength="120"></label>
+          <div class="budgetgrid">
+            <label><span data-i18n>Amount</span><input id="gfAmount" maxlength="40" data-i18n-ph="e.g. 1 kg, 6 buc"></label>
+            <label><span data-i18n>Price paid</span><input id="gfPrice" inputmode="decimal" data-i18n-ph="e.g. 12.50"></label>
+          </div>
+          <div class="muted small" data-i18n>Price paid = what that amount cost. Saved in the CSV.</div>
+          <datalist id="gfCats"></datalist>
+          <div class="btnrow grow"><button type="button" data-act="grocformclose" data-i18n>Cancel</button><button type="submit" class="primary" id="gfSave" data-i18n>Save</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-system">
+    <div id="sysBody"></div>
+    <div id="notifyBody"></div>
+    <div class="card">
+      <h3 data-i18n>Power</h3>
+      <div class="btnrow grow">
+        <button data-act="power" data-op="restart" data-i18n>Restart raspbpi</button>
+        <button data-act="power" data-op="reboot" class="power" data-i18n>Reboot Pi</button>
+        <button data-act="power" data-op="shutdown" class="power danger" data-i18n>Shut down</button>
+      </div>
+      <p id="powerNote" class="muted small"></p>
+    </div>
+    <div class="card">
+      <h3 data-i18n>This app</h3>
+      <div class="langrow"><span data-i18n>Language</span><div class="seg langseg"><button data-act="lang" data-v="ro">Română</button><button data-act="lang" data-v="en">English</button></div></div>
+      <p id="installNote" class="muted small"></p>
+      <div class="btnrow grow">
+        <button id="installBtn" class="primary" hidden data-i18n>Install app</button>
+        <button data-act="logout" data-i18n>Log out</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-logs">
+    <div class="card filters">
+      <select id="logLevel"><option value="DEBUG" data-i18n>All levels</option><option value="INFO" selected data-i18n>Info+</option><option value="WARNING" data-i18n>Warnings+</option><option value="ERROR" data-i18n>Errors</option></select>
+      <select id="logModule"><option value="" data-i18n>All modules</option></select>
+      <label><input type="checkbox" id="logFollow" checked> <span data-i18n>follow</span></label>
+    </div>
+    <div id="logBox" class="logbox"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ======================================================================= i18n
+// English text is the key; RO holds the Romanian version. Missing keys fall back to English.
+const RO = {
+  // navigation & chrome
+  "Home": "Acasă", "Ad block": "Reclame", "Music": "Muzică", "Groceries": "Cumpărături", "System": "Sistem", "Logs": "Jurnal",
+  "Connect to your Pi": "Conectează-te la Pi",
+  "Enter the dashboard code (the installer printed it; on the Pi, <code>sudo raspbpi token</code> shows it). It is saved on this device.":
+    "Introdu codul aplicației (l-a afișat instalarea; pe Pi, <code>sudo raspbpi token</code> îl arată). Se salvează pe acest dispozitiv.",
+  "e.g. k7m4p2": "ex. k7m4p2", "Connect": "Conectare", "Language": "Limbă",
+  "Wrong code.": "Cod greșit.", "Too many wrong codes. Try again in {n} min.": "Prea multe coduri greșite. Încearcă din nou peste {n} min.",
+  "Can't reach the Pi ({e}). Retrying…": "Nu pot contacta Pi-ul ({e}). Reîncerc…",
+  // generic
+  "Start": "Pornește", "Restart": "Repornește", "Done": "Gata", "yes": "da", "no": "nu", "open link": "deschide linkul",
+  "{label} module isn't installed.": "Modulul „{label}” nu este instalat.",
+  "The ad blocker": "Blocarea reclamelor", "The music bot": "Botul de muzică", "The system monitor": "Monitorul de sistem",
+  "The grocery planner": "Planificatorul de cumpărături",
+  "just now": "acum", "{n} min ago": "acum {n} min", "{n} h ago": "acum {n} h",
+  "running": "pornit", "stopped": "oprit", "failed": "eșuat", "starting": "pornește", "stopping": "se oprește", "unavailable": "indisponibil",
+  "start": "pornit", "stop": "oprit", "restart": "repornit",
+  // home
+  "Recent alerts": "Alerte recente", "Modules": "Module", "paused": "în pauză", "off": "oprit",
+  "{blocked} of {queries} blocked": "{blocked} din {queries} blocate",
+  "playing": "redă", "idle": "inactiv", "in {n} server(s)": "pe {n} servere",
+  "{n} on the list": "{n} pe listă", "list is empty": "lista e goală", "⚠ power": "⚠ alimentare",
+  "Resume ad blocking": "Reia blocarea reclamelor", "Pause ads 5 min": "Pauză reclame 5 min",
+  "▶ Resume": "▶ Continuă", "⏸ Pause": "⏸ Pauză", "⏭ Skip": "⏭ Următoarea",
+  "up {d}": "pornit de {d}", "— retry in {s}s": "— reîncerc în {s}s",
+  "starts at boot": "pornește automat", "off at boot": "nu pornește automat", "No modules": "Niciun modul",
+  "Stop {name}": "Oprește {name}", "Start {name}": "Pornește {name}",
+  // ad blocker
+  "Blocking": "Blocare", "on": "activă", "until {t}": "până la {t}", "Queries": "Interogări", "Blocked": "Blocate", "On lists": "Pe liste",
+  "domains": "domenii", "last 24 hours": "ultimele 24 de ore", "Resume blocking": "Reia blocarea", "Pause 5 min": "Pauză 5 min",
+  "30 min": "30 min", "2 h": "2 ore", "Updating…": "Se actualizează…", "Update lists": "Actualizează listele", "Flush cache": "Golește cache-ul",
+  "Check or change a domain": "Verifică sau schimbă un domeniu", "e.g. ads.example.com": "ex. reclame.exemplu.ro",
+  "Check": "Verifică", "Allow": "Permite", "Block": "Blochează", "All": "Toate",
+  "{d} is blocked": "{d} este blocat", "by {source} rule {rule}": "de regula {source} {rule}", "{d} is allowed": "{d} este permis",
+  " — blocking is paused": " — blocarea e în pauză",
+  "{d} added to your allowlist": "{d} adăugat la lista permisă", "{d} added to your blocklist": "{d} adăugat la lista de blocare",
+  "Recent queries": "Interogări recente", "No queries yet": "Nicio interogare încă", "nothing yet": "nimic încă",
+  "Top blocked": "Cele mai blocate", "Top allowed": "Cele mai accesate", "Top clients": "Dispozitive active", "Upstream DNS servers": "Servere DNS externe",
+  "{ok} ok · {failed} failed": "{ok} ok · {failed} eșuate",
+  "blocked": "blocat", "forwarded": "trimis", "cached": "din cache", "local": "local",
+  "allowlist": "lista permisă", "denylist": "lista ta de blocare", "blocklist": "lista de blocare", "exception": "excepție", "regex-allow": "regex permis",
+  "Blocking paused for {m} min": "Blocare oprită pentru {m} min", "Blocking resumed": "Blocarea a fost reluată", "Flushed {n} entries": "Am golit {n} intrări",
+  "{d} allowed": "{d} permis", "{d} blocked": "{d} blocat", "Block {d} and all its subdomains?": "Blochezi {d} și toate subdomeniile lui?",
+  "Stopping the ad blocker stops DNS (internet names) for every device using the Pi.\n\nUse 'Pause' on the Ad block tab to keep DNS working.\n\nStop anyway?":
+    "Dacă oprești blocarea reclamelor, se oprește și DNS-ul (numele site-urilor) pentru toate dispozitivele care folosesc Pi-ul.\n\nFolosește „Pauză” din fila Reclame ca internetul să meargă în continuare.\n\nOprești oricum?",
+  // music
+  "Add a song": "Adaugă o melodie", "Song name or URL": "Numele melodiei sau link", "Add": "Adaugă",
+  "Not playing anywhere": "Nu cântă nicăieri",
+  "Join a voice channel and use <b>/play</b> in Discord. Once the bot is in a channel you can control it and add songs from here.":
+    "Intră într-un canal vocal și scrie <b>/play</b> în Discord. După ce botul intră în canal, îl poți controla și poți adăuga melodii de aici.",
+  "Invite the bot to a server": "Invită botul pe un server", "Nothing playing": "Nu cântă nimic", "for {who}": "pentru {who}",
+  "Loop: {mode}": "Repetare: {mode}", "track": "melodia", "queue": "lista", "Up next ({n})": "Urmează ({n})", "…and {n} more": "…și încă {n}",
+  "Clear queue": "Golește lista de redare", "Leave channel": "Ieși din canal", "Volume": "Volum", "live": "live",
+  "Disconnect the bot from the voice channel?": "Deconectezi botul de pe canalul vocal?",
+  "Queued {n} tracks from {t}": "Am adăugat {n} melodii din {t}", "Queued {t}": "Adăugat: {t}",
+  // system
+  "Model": "Model", "OS": "Sistem de operare", "Pi up": "Pi pornit de", "v{v} · up {d}": "v{v} · pornit de {d}",
+  "Health": "Stare", "Temp": "Temperatură", "Memory free": "Memorie liberă", "Disk free": "Spațiu liber",
+  "of {n} MB": "din {n} MB", "of {n} GB": "din {n} GB", " — check the power supply": " — verifică alimentatorul", "Load {x}": "Încărcare {x}",
+  "under-voltage now": "tensiune prea mică acum", "ARM frequency capped now": "frecvență limitată acum", "throttled now": "încetinit acum",
+  "soft temperature limit now": "la limita de temperatură acum", "under-voltage occurred": "a avut tensiune prea mică",
+  "frequency capping occurred": "a avut frecvența limitată", "throttling occurred": "a fost încetinit", "soft temperature limit occurred": "a atins limita de temperatură",
+  "Power": "Alimentare", "Restart raspbpi": "Repornește raspbpi", "Reboot Pi": "Repornește Pi-ul", "Shut down": "Oprește Pi-ul",
+  "Reboot/shutdown is turned off in the config (web.allow_power).": "Repornirea/oprirea sunt dezactivate în configurare (web.allow_power).",
+  "Reboot/shutdown needs systemd (works on the Pi).": "Repornirea/oprirea au nevoie de systemd (merg pe Pi).",
+  "raspbpi isn't running under systemd here, so 'Restart raspbpi' will only stop it.": "raspbpi nu rulează sub systemd aici, deci „Repornește raspbpi” doar îl va opri.",
+  "Restart the raspbpi service? Everything stops for a few seconds.": "Repornești serviciul raspbpi? Totul se oprește câteva secunde.",
+  "Reboot the Raspberry Pi? It will be offline for about a minute (and so will ad blocking).": "Repornești Raspberry Pi-ul? Va fi offline cam un minut (la fel și blocarea reclamelor).",
+  "Shut down the Raspberry Pi?\n\nIt will stay off until you unplug and replug the power. Devices that use it for DNS lose internet names until then.":
+    "Oprești Raspberry Pi-ul?\n\nRămâne oprit până scoți și bagi la loc alimentarea. Dispozitivele care îl folosesc pentru DNS nu vor putea deschide site-uri până atunci.",
+  "Shutting down. You can unplug the Pi once its green light stops blinking.": "Se oprește. Poți scoate Pi-ul din priză când ledul verde nu mai clipește.",
+  "Working…": "Lucrez…",
+  "This app": "Aplicația", "Install app": "Instalează aplicația", "Log out": "Deconectare",
+  "Running as an installed app.": "Rulează ca aplicație instalată.", "Install raspbpi as an app on this phone.": "Instalează raspbpi ca aplicație pe acest telefon.",
+  "To install: browser menu ⋮ → Install app (or Add to Home screen).": "Pentru instalare: meniul browserului ⋮ → Instalează aplicația (sau Adaugă pe ecranul de pornire).",
+  "Add it to your home screen: Chrome menu ⋮ → Add to Home screen. For a full app, and to use it away from home, open it over HTTPS with Tailscale (see the README).":
+    "Adaug-o pe ecranul de pornire: meniul Chrome ⋮ → Adaugă pe ecranul de pornire. Pentru o aplicație completă, care merge și în afara casei, deschide-o prin HTTPS cu Tailscale (vezi README).",
+  "Forget the dashboard code on this device?": "Uiți codul aplicației pe acest dispozitiv?",
+  // notifications
+  "Notifications": "Notificări", "Alert history": "Istoric alerte",
+  "Alerts are pushed to the <b>ntfy</b> app, topic {topic}": "Alertele sunt trimise în aplicația <b>ntfy</b>, topic {topic}",
+  "Install <b>ntfy</b> from the Play Store (or F-Droid).": "Instalează <b>ntfy</b> din Play Store (sau F-Droid).",
+  "Tap <b>+</b>, enter the topic above{server}, and subscribe.": "Apasă <b>+</b>, scrie topicul de mai sus{server} și abonează-te.",
+  ", choose <i>Use another server</i>: {s}": ", bifează <i>Use another server</i>: {s}",
+  "Tap <b>Send test</b> below.": "Apasă <b>Trimite test</b> mai jos.",
+  "Send test": "Trimite test", "Open topic": "Deschide topicul", "Sent": "Trimis",
+  "Last delivery problem: {e}": "Ultima problemă de livrare: {e}", " ({n} waiting)": " ({n} în așteptare)",
+  "{n} sent": "{n} trimise", " · {n} repeats held back": " · {n} repetări reținute",
+  "Switch the <b>notify</b> module off on the Home tab to mute.": "Oprește modulul <b>notify</b> din Acasă ca să le oprești.",
+  "Phone notifications are {state}.": "Notificările pe telefon: {state}.", "Turn on": "Pornește",
+  "Add a <code>notify:</code> section to the config to get alerts on your phone (see README).": "Adaugă o secțiune <code>notify:</code> în configurare ca să primești alerte pe telefon (vezi README).",
+  // logs
+  "All levels": "Toate nivelurile", "Warnings+": "Avertismente+", "Errors": "Erori", "All modules": "Toate modulele", "follow": "urmărește",
+  "No log lines yet.": "Nicio linie în jurnal încă.", "No log lines for this filter yet.": "Nicio linie pentru acest filtru încă.",
+  // groceries
+  "LIST TOTAL": "TOTAL LISTĂ", "Pick": "Alege", "List": "Listă", "Search items…": "Caută produse… (ex. lapte)", "Clear search": "Șterge căutarea",
+  "Repeat last shop": "Repetă ultima cumpărătură", "Clear list": "Golește lista", "Share / copy list": "Trimite / copiază lista",
+  "Remove ticked": "Șterge bifatele", "Price list (CSV)": "Lista de prețuri (CSV)", "Upload new CSV": "Încarcă CSV nou", "Download current": "Descarcă lista actuală",
+  "Tap + to add items": "Apasă + ca să adaugi produse", "{x} still to buy": "{x} rămase de cumpărat",
+  "+ Add item": "+ Adaugă produs", "Add item": "Adaugă produs", "Edit item": "Editează produsul", "Name": "Nume", "Category": "Categorie",
+  "Price": "Preț", "Amount (optional)": "Cantitate (opțional)", "e.g. 12.50": "ex. 12.50", "e.g. 1 kg": "ex. 1 kg", "Cancel": "Anulează", "Save": "Salvează",
+  "📷 Scan receipt": "📷 Scanează bon", "Scanned receipt": "Bon scanat", "Save to CSV": "Salvează în CSV", "Undo last change": "Anulează ultima modificare",
+  "Amount": "Cantitate", "Price paid": "Preț plătit", "e.g. 1 kg, 6 buc": "ex. 1 kg, 6 buc", "Price paid = what that amount cost. Saved in the CSV.": "Preț plătit = cât a costat cantitatea asta. Se salvează în CSV.",
+  "Reading the receipt…": "Citesc bonul…", "On a Raspberry Pi 3 this can take up to a minute.": "Pe un Raspberry Pi 3 poate dura până la un minut.",
+  "Found {n} · {x}": "Am găsit {n} · {x}", "receipt total {x}": "totalul bonului {x}", "Category for new items": "Categorie pentru produsele noi", "From receipt": "Din bon",
+  "+ New item": "+ Produs nou", "Update price of": "Actualizează prețul la", "All items": "Toate produsele", "remembered from last time": "ținut minte de data trecută",
+  "Text read from the photo": "Textul citit din poză", "No items found on the photo. Try again closer, flat, in good light.": "Nu am găsit produse în poză. Încearcă din nou mai de aproape, cu bonul întins și lumină bună.",
+  "Added {a}, updated {u}": "Adăugate {a}, actualizate {u}", "Undone": "Am anulat", "Nothing selected": "Nimic selectat",
+  "{n} in {c} categories · saved {t}": "{n} în {c} categorii · salvată {t}",
+  "Rename {name}": "Redenumește {name}", "Delete {name}": "Șterge {name}", "Delete “{name}”?": "Ștergi „{name}”?",
+  "In the CSV: {name}": "În CSV: {name} (lasă gol ca să revii la el)", "mine": "adăugat de mine", "Saved": "Salvat", "Deleted": "Șters", "Added: {name}": "Adăugat: {name}",
+  "Bring back {n} deleted items": "Readu {n} produse șterse", "Restored {n} items": "Am readus {n} produse", "Other": "Altele",
+"Less {name}": "Mai puțin {name}", "More {name}": "Mai mult {name}",
+  "Nothing matches “{q}”.": "Nimic nu se potrivește cu „{q}”.",
+  "Your list is empty. Go to <b>Pick</b> and tap +.": "Lista e goală. Mergi la <b>Alege</b> și apasă +.",
+  "{n} in {c} categories · uploaded {t}": "{n} în {c} categorii · încărcată {t}",
+  "Everything at last shop's amounts: {x}": "Totul la cantitățile de data trecută: {x}",
+  "No price list yet.": "Încă nu ai o listă de prețuri.", "Upload your price list": "Încarcă lista de prețuri",
+  "A CSV file with the columns <b>Item, Category, Amount, Price per unit, Total</b> (Total = what you paid for that amount). Upload a new one whenever prices change; your list is kept.":
+    "Un fișier CSV cu coloanele <b>Produs, Categorie, Cantitate, Preț unitar, Total</b> (merg și numele în engleză; Total = cât ai plătit pentru cantitatea respectivă). Încarcă unul nou când se schimbă prețurile; lista ta rămâne.",
+  "Upload CSV": "Încarcă CSV",
+  "Replace your list with everything you bought last time?": "Înlocuiești lista cu tot ce ai cumpărat data trecută?",
+  "Clear the whole shopping list?": "Golești toată lista de cumpărături?",
+  "Last shop: {n}, {x}": "Ultima cumpărătură: {n}, {x}", "Price list updated: {n}": "Lista de prețuri actualizată: {n}",
+  "Uploaded {n}. Some rows were skipped:": "Am încărcat {n}. Unele rânduri au fost sărite:",
+  "That file is too big for a price list (max 1 MB)": "Fișierul e prea mare pentru o listă de prețuri (max 1 MB)",
+  "List copied": "Listă copiată", "Select the text and copy it": "Selectează textul și copiază-l", "Shopping list": "Listă de cumpărături",
+  "download failed": "descărcarea a eșuat",
+  "Open": "Deschide",
+  "On your list": "Pe lista ta", "Add from the price list": "Adaugă din lista de prețuri",
+  "Budget": "Buget", "Your budget": "Bugetul tău", "e.g. 1500": "ex. 1500", "Payday (day of month)": "Ziua salariului (din lună)",
+  "On the list": "Pe listă", "Left": "Rămân", "Over budget by {x}": "Depășit cu {x}", "Next salary": "Următorul salariu",
+  "{date} · in {n}": "{date} · peste {n}", "Per day": "Pe zi", "Per week": "Pe săptămână", "{c} / day": "{c} / zi", "{c} / week": "{c} / săptămână",
+  "left {x} · {y}/day": "rămân {x} · {y}/zi",
+  "What's left after this list, spread over the days until your salary.": "Ce rămâne după lista asta, împărțit pe zilele până la salariu.",
+  "Enter your budget to see what's left after this list and how much you can spend per day and per week until payday.":
+    "Scrie bugetul ca să vezi cât rămâne după listă și cât poți cheltui pe zi și pe săptămână până la salariu.",
+  "Weekend paydays move to the Friday before.": "Dacă ziua cade sâmbătă sau duminică, salariul vine vinerea dinainte.",
+  "Weekend paydays move to the Monday after.": "Dacă ziua cade sâmbătă sau duminică, salariul vine lunea următoare.",
+};
+const DESC_RO = {
+  adblock: "Blocare de reclame pentru toată rețeaua (server DNS)",
+  music: "Bot de muzică pentru Discord (YouTube, SoundCloud, Bandcamp…)",
+  sysinfo: "Starea Pi-ului: temperatură, CPU, memorie, spațiu, alimentare",
+  groceries: "Listă de cumpărături: apeși +/− pe produse și vezi totalul",
+  notify: "Notificări pe telefon (aplicația ntfy)",
+  wakeonlan: "Pornește calculatoare din rețea (exemplu de modul)",
+  tidynook: "Tidy Nook: linkuri, idei, de văzut, radio — pentru fiecare persoană",
+};
+const KEYS_RO = {
+  listening: "ascultă pe", blocking: "blocare", domains_blocked: "domenii blocate", queries: "interogări", blocked: "blocate",
+  blocked_percent: "procent blocat", cache_entries: "intrări cache", lists_updated: "liste actualizate", paused_until: "pauză până la",
+  updating: "se actualizează", connected: "conectat", user: "utilizator", servers: "servere", latency_ms: "latență (ms)",
+  playing_in: "redă pe", invite_url: "link invitație", js_runtimes: "runtime JS", cpu_temp: "temperatură CPU", load: "încărcare",
+  memory: "memorie", disk: "spațiu", power: "alimentare", price_list: "listă de prețuri", on_list: "pe listă", list_total: "total listă",
+  list_updated_at: "listă actualizată", topic: "topic", subscribe_url: "link abonare", sent: "trimise", pending: "în așteptare",
+  suppressed: "reținute", last_sent_at: "ultima trimitere", last_error: "ultima eroare", click_url: "link la atingere",
+  devices: "dispozitive", last_wake: "ultima pornire", status_error: "eroare de stare", address: "adresă", users: "persoane", port: "port",
+};
+const VALUES_RO = { enabled: "activă", paused: "în pauză", none: "niciunul", "not uploaded yet": "neîncărcată încă" };
+const SERVER_RO = [
+  [/^couldn't read that CSV: missing column\(s\): (.+?)\. Expected:[\s\S]*$/, "Nu am putut citi CSV-ul: lipsesc coloanele $1. Sunt necesare: Produs, Categorie, Cantitate, Preț unitar, Total."],
+  [/^couldn't read that CSV: the file is empty$/, "Fișierul CSV este gol."],
+  [/^couldn't read that CSV: no items found[\s\S]*$/, "Nu am găsit produse în CSV (e completată coloana Total?)."],
+  [/^file too large[\s\S]*$/, "Fișier prea mare (max 1 MB)."],
+  [/^receipt scanning needs Tesseract[\s\S]*$/, "Pentru scanarea bonurilor Pi-ul are nevoie de Tesseract: sudo apt install tesseract-ocr tesseract-ocr-ron (sau rulează din nou install.sh)."],
+  [/^reading the receipt took too long[\s\S]*$/, "Citirea bonului a durat prea mult; fă o poză mai de aproape și mai clară."],
+  [/^couldn't read the photo: ([\s\S]*)$/, "Nu am putut citi poza: $1"],
+  [/^photo too large[\s\S]*$/, "Poză prea mare (max 12 MB)."],
+  [/^nothing to undo$/, "Nu e nimic de anulat."],
+  [/^the name can't be empty$/, "Numele nu poate fi gol."],
+  [/^the price must be a number$/, "Prețul trebuie să fie un număr."],
+  [/^module '(.+)' is not running$/, "Modulul $1 nu rulează."],
+  [/^update started$/, "Actualizare pornită."],
+  [/^test notification sent$/, "Notificare de test trimisă."],
+  [/^restarting, back in ~10 s$/, "Repornesc, revin în ~10 s."],
+  [/^reboot in progress$/, "Repornire în curs."],
+  [/^shutdown in progress$/, "Oprire în curs."],
+  [/^the bot isn't in a voice channel there - start with \/play in Discord$/, "Botul nu e într-un canal vocal acolo — pornește cu /play în Discord."],
+  [/^couldn't find that: ([\s\S]*)$/, "Nu am găsit: $1"],
+  [/^the queue is full$/, "Lista de redare e plină."],
+  [/^Nothing is playing\.$/, "Nu cântă nimic."],
+  [/^Playback isn't paused\.$/, "Redarea nu e în pauză."],
+  [/^line (\d+): skipped '(.+)' \(no price in Total: '(.*)'\)$/, "rândul $1: am sărit „$2” (fără preț în coloana Total: „$3”)"],
+  [/^unknown item [\s\S]*$/, "Produs necunoscut (s-a schimbat lista de prețuri?)."],
+  [/^that item isn't on the list$/, "Produsul nu e pe listă."],
+  [/^upload a price list first$/, "Încarcă mai întâi o listă de prețuri."],
+  [/^no price list uploaded yet$/, "Nu ai încărcat încă o listă de prețuri."],
+  [/^Failed to fetch$/, "nu răspunde"],
+];
+
+let lang = (() => { try { return localStorage.getItem("raspbpi-lang") || "ro"; } catch { return "ro"; } })();
+const loc = () => (lang === "ro" ? "ro-RO" : undefined);
+function t(text, vars) {
+  let out = (lang === "ro" && RO[text]) || text;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+  return out;
+}
+function tServer(msg) {
+  if (lang !== "ro") return msg;
+  for (const [re, ro] of SERVER_RO) if (re.test(msg)) return msg.replace(re, ro);
+  return msg;
+}
+function count(n, en1, enN, ro1, roN) {  // "1 item", "3 items" / "1 produs", "3 produse", "21 de produse"
+  if (lang !== "ro") return `${n} ${n === 1 ? en1 : enN}`;
+  const r = n % 100;
+  return n === 1 ? `1 ${ro1}` : (n === 0 || (r >= 1 && r <= 19)) ? `${n} ${roN}` : `${n} de ${roN}`;
+}
+const items = (n) => count(n, "item", "items", "produs", "produse");
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.dataset.key ??= el.textContent.trim(); el.textContent = t(el.dataset.key); });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.dataset.key ??= el.innerHTML.trim(); el.innerHTML = t(el.dataset.key); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll(".langseg button").forEach((b) => b.classList.toggle("on", b.dataset.v === lang));
+  $("#grocSearchClear").title = t("Clear search");
+}
+
+// ==================================================================== helpers
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const attrs = (d) => Object.entries(d).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ");
+const btn = (label, data, cls = "") => `<button class="${cls}" ${attrs(data)}>${label}</button>`;
+const fmtN = (n) => Number(n || 0).toLocaleString(loc());
+const money = (v) => Number(v || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();  // "brânză" -> "branza"
+const LEVELS = { DEBUG: 10, INFO: 20, WARNING: 30, ERROR: 40, CRITICAL: 50 };
+const VIEWS = ["home", "adblock", "music", "groceries", "system", "logs"];
+const authHeaders = () => (state.token ? { Authorization: "Bearer " + state.token } : {});
+
+const state = {
+  token: localStorage.getItem("raspbpi-token") || "", view: "home", modules: [], byName: {}, players: [], playersAt: 0,
+  expanded: new Set(), adbFilter: "", open: {}, logs: [], logAfter: 0, logsDirty: true,
+  inflight: false, again: false, installEvent: null,
+};
+
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove("show"), 3500); }
+function banner(msg, kind) { const b = $("#banner"); b.hidden = !msg; b.textContent = msg || ""; b.dataset.kind = kind || ""; b.classList.toggle("bad", kind === "offline"); }
+
+async function api(path, body, method) {
+  const opts = { method: method || (body !== undefined ? "POST" : "GET"), headers: authHeaders() };
+  if (AbortSignal.timeout) opts.signal = AbortSignal.timeout(30000);
+  if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + path, opts);
+  if (r.status === 401) throw new Error("unauthorized");
+  if (r.status === 429) { const d = await r.json().catch(() => ({})); const err = new Error("locked"); err.retry = d.retry_after || 300; throw err; }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function fmtDur(s) {
+  if (s == null) return "-";
+  s = Math.round(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  const dd = lang === "ro" ? "z" : "d";
+  return d ? `${d}${dd} ${h}h` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+const fmtTime = (s) => s == null || s === "" || Number.isNaN(+s) ? t("live") : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtTs = (ts) => ts ? new Date(ts * 1000).toLocaleString(loc(), { dateStyle: "short", timeStyle: "short" }) : "-";
+const fmtClock = (ts) => new Date(ts * 1000).toLocaleTimeString(loc());
+function fmtVal(k, v) {
+  if (Array.isArray(v)) return esc(v.join(", "));
+  if (typeof v === "boolean") return t(v ? "yes" : "no");
+  if (typeof v === "number" && /(_at|_until|updated)$/.test(k)) return esc(fmtTs(v));
+  if (typeof v === "object") return esc(JSON.stringify(v));
+  if (typeof v === "string" && /^https?:\/\//.test(v)) return `<a href="${esc(v)}" target="_blank" rel="noopener">${t("open link")}</a>`;
+  if (typeof v === "string" && lang === "ro") {
+    if (VALUES_RO[v]) return esc(VALUES_RO[v]);
+    return esc(v.replace(/^(\d+) items$/, (_, n) => items(+n)).replace(/ free$/, " liberi"));
+  }
+  return esc(v);
+}
+const stateName = (s) => t(s);
+function notRunning(m, label) {
+  if (!m) return `<div class="card muted">${esc(t("{label} module isn't installed.", { label: t(label) }))}</div>`;
+  return `<div class="card"><h3>${esc(t(label))}: ${esc(stateName(m.state))}</h3>${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}
+    ${m.state === "unavailable" ? "" : `<div class="btnrow">${btn(t("Start"), { act: "module", op: "start", name: m.name }, "primary")}</div>`}</div>`;
+}
+function spark(values, color) {
+  const v = values.filter((x) => x != null); if (v.length < 2) return "";
+  const min = Math.min(...v), max = Math.max(...v), w = 300, h = 48, n = values.length;
+  const pts = values.map((x, i) => x == null ? null : `${(i / (n - 1) * w).toFixed(1)},${(h - 4 - (x - min) / ((max - min) || 1) * (h - 8)).toFixed(1)}`).filter(Boolean).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function ago(ts) {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  return s < 60 ? t("just now") : s < 3600 ? t("{n} min ago", { n: Math.floor(s / 60) }) : s < 86400 ? t("{n} h ago", { n: Math.floor(s / 3600) }) : fmtTs(ts);
+}
+const alertList = (list) => list.map((x) => `<div class="alert p${x.priority}" ${attrs({ act: "goto", view: x.view || "home" })}>
+  <div class="bar"></div><div class="body"><div class="item-title trunc">${esc(x.title)}</div>
+  ${x.message ? `<div class="msg">${esc(x.message)}</div>` : ""}<div class="muted small">${esc(x.source)} · ${esc(ago(x.time))}</div></div></div>`).join("");
+
+// ====================================================================== views
+async function renderHome() {
+  // last 24 h of important alerts, minus problems that have since recovered
+  const recent = await api(`notifications?since=${Date.now() / 1000 - 86400}&min_priority=3&limit=30`).catch(() => ({ alerts: [] }));
+  const resolved = new Set(), open = [];
+  for (const x of recent.alerts) { // newest first
+    if (x.priority < 4) {
+      if (x.kind === "module_recovered") resolved.add(x.source + ":module_failed");
+      if (x.kind === "dns") resolved.add(x.source + ":dns");
+    } else if (!resolved.has(x.source + ":" + x.kind) && open.length < 3) open.push(x);
+  }
+  $("#homeAlerts").innerHTML = open.length ? `<h2 style="margin-top:4px">${t("Recent alerts")}</h2><div class="list">${alertList(open)}</div>` : "";
+  const a = state.byName.adblock, m = state.byName.music, s = state.byName.sysinfo, g = state.byName.groceries;
+  const tile = (href, label, big, sub, off) => `<a class="tile${off ? " off" : ""}" href="${href}"><div class="l">${esc(t(label))}</div><div class="v">${big}</div><div class="s">${sub}</div></a>`;
+  const playing = state.players.find((p) => p.current);
+  let tiles = "";
+  if (a) tiles += a.state === "running"
+    ? tile("#adblock", "Ad block", a.status.blocking === "paused" ? esc(t("paused")) : `${esc(a.status.blocked_percent ?? 0)}%`, esc(t("{blocked} of {queries} blocked", { blocked: fmtN(a.status.blocked), queries: fmtN(a.status.queries) })))
+    : tile("#adblock", "Ad block", esc(t("off")), esc(stateName(a.state)), true);
+  if (m) tiles += m.state === "running"
+    ? tile("#music", "Music", esc(t(playing ? (playing.paused ? "paused" : "playing") : "idle")), playing ? esc(playing.current.title) : esc(t("in {n} server(s)", { n: m.status.servers ?? 0 })))
+    : tile("#music", "Music", esc(t("off")), esc(stateName(m.state)), true);
+  if (g?.state === "running") {
+    const total = parseFloat(String(g.status.list_total || "0").replace(",", "")) || 0;
+    const cur = String(g.status.list_total || "").split(" ")[1] || "";
+    tiles += tile("#groceries", "Groceries", esc(`${money(total)} ${cur}`), esc(g.status.on_list ? t("{n} on the list", { n: items(g.status.on_list) }) : t("list is empty")));
+  }
+  const nook = state.byName.tidynook;
+  if (nook?.state === "running") {
+    const url = `${location.protocol}//${location.hostname}:${nook.status.port}/`;
+    tiles += `<a class="tile" href="${esc(url)}" target="_blank" rel="noopener"><div class="l">Tidy Nook</div><div class="v">${t("Open")} ↗</div><div class="s">${esc(nook.status.users || "")}</div></a>`;
+  }
+  if (s) tiles += s.state === "running"
+    ? tile("#system", "Pi", esc(s.status.cpu_temp || "-"), esc(`CPU ${s.status.cpu || "-"}${s.status.power ? " · " + t("⚠ power") : ""}`))
+    : tile("#system", "Pi", "-", esc(stateName(s.state)), true);
+  $("#homeTiles").innerHTML = tiles;
+
+  let acts = "";
+  if (a?.state === "running") acts += a.status.blocking === "paused"
+    ? btn(t("Resume ad blocking"), { act: "adb", path: "resume" }, "primary")
+    : btn(t("Pause ads 5 min"), { act: "adb", path: "pause", minutes: 5 });
+  if (playing) acts += btn(t(playing.paused ? "▶ Resume" : "⏸ Pause"), { act: "music", guild: playing.guild_id, op: playing.paused ? "resume" : "pause" })
+    + btn(t("⏭ Skip"), { act: "music", guild: playing.guild_id, op: "skip" });
+  $("#homeActions").innerHTML = acts;
+
+  $("#moduleList").innerHTML = state.modules.map((mod) => {
+    const running = mod.state === "running", open = state.expanded.has(mod.name);
+    const desc = (lang === "ro" && DESC_RO[mod.name]) || mod.description || "";
+    const sub = running ? `${esc(desc)} · ${esc(t("up {d}", { d: fmtDur(mod.uptime) }))}` : esc(desc);
+    const sw = mod.state === "unavailable" ? "" : `<button class="switch${running || mod.state === "starting" ? " on" : ""}" aria-label="${esc(t(running ? "Stop {name}" : "Start {name}", { name: mod.name }))}" ${attrs({ act: "module", op: running ? "stop" : "start", name: mod.name })}></button>`;
+    const rows = Object.entries(mod.status || {}).filter(([, v]) => v !== null && v !== "")
+      .map(([k, v]) => `<dt>${esc((lang === "ro" && KEYS_RO[k]) || k.replace(/_/g, " "))}</dt><dd>${fmtVal(k, v)}</dd>`).join("");
+    return `<div class="item"><div class="item-main" ${attrs({ act: "expand", name: mod.name })}>
+        <div class="item-title">${esc(mod.name)} <span class="badge ${esc(mod.state)}">${esc(stateName(mod.state))}</span></div>
+        <div class="item-sub">${sub}</div>
+        ${mod.error ? `<div class="err">${esc(mod.error)}${mod.next_restart_in != null ? " " + esc(t("— retry in {s}s", { s: mod.next_restart_in })) : ""}</div>` : ""}
+      </div>${sw}</div>
+      ${open ? `<div class="details">${rows ? `<dl>${rows}</dl>` : ""}<div class="btnrow">
+        ${running ? btn(t("Restart"), { act: "module", op: "restart", name: mod.name }, "sm") : ""}
+        <span class="muted small">${t(mod.enabled ? "starts at boot" : "off at boot")}</span></div></div>` : ""}`;
+  }).join("") || `<div class="item muted">${t("No modules")}</div>`;
+}
+
+async function renderAdblock() {
+  const a = state.byName.adblock;
+  const running = a?.state === "running";
+  $("#adbStatic").hidden = !running;
+  if (!running) { $("#adbBody").innerHTML = notRunning(a, "The ad blocker"); return; }
+  const [s, log] = await Promise.all([
+    api("m/adblock/stats?top=10"),
+    api(`m/adblock/log?limit=40${state.adbFilter ? "&status=" + state.adbFilter : ""}`),
+  ]);
+  const paused = a.status.blocking === "paused";
+  const max = Math.max(1, ...s.hourly.map((h) => h.total));
+  const bars = s.hourly.map((h) => `<div title="${new Date(h.hour * 1000).getHours()}:00 — ${h.total} / ${h.blocked}" style="height:${100 * h.total / max}%"><span style="height:${h.total ? 100 * h.blocked / h.total : 0}%"></span></div>`).join("");
+  $("#adbBody").innerHTML = `<div class="card">
+    <h3>${t("Blocking")} <span class="badge ${paused ? "paused" : "running"}">${esc(t(paused ? "paused" : "on"))}</span></h3>
+    ${paused ? `<p class="muted small" style="margin:0">${esc(t("until {t}", { t: fmtTs(a.status.paused_until) }))}</p>` : ""}
+    <div class="tiles" style="margin-top:10px">
+      <div class="tile"><div class="l">${t("Queries")}</div><div class="v">${fmtN(s.total)}</div></div>
+      <div class="tile"><div class="l">${t("Blocked")}</div><div class="v">${fmtN(s.blocked)}</div><div class="s">${esc(Number(s.blocked_percent).toLocaleString(loc()))}%</div></div>
+      <div class="tile"><div class="l">${t("On lists")}</div><div class="v">${fmtN(a.status.domains_blocked)}</div><div class="s">${t("domains")}</div></div>
+    </div>
+    <div class="bars" title="${esc(t("last 24 hours"))}">${bars}</div>
+    <div class="btnrow grow">${paused
+      ? btn(t("Resume blocking"), { act: "adb", path: "resume" }, "primary")
+      : btn(t("Pause 5 min"), { act: "adb", path: "pause", minutes: 5 }) + btn(t("30 min"), { act: "adb", path: "pause", minutes: 30 }) + btn(t("2 h"), { act: "adb", path: "pause", minutes: 120 })}</div>
+    <div class="btnrow grow">${btn(t(a.status.updating ? "Updating…" : "Update lists"), { act: "adb", path: "lists/update" })}${btn(t("Flush cache"), { act: "adb", path: "cache/flush" })}</div>
+  </div>`;
+  $("#adbLog").innerHTML = log.queries.map((q) => {
+    const blocked = q.status === "blocked";
+    return `<div class="item"><div class="item-main" style="cursor:default">
+      <div class="item-title trunc" title="${esc(q.rule || "")}">${esc(q.name)}</div>
+      <div class="item-sub">${esc(fmtClock(q.time))} · ${esc(q.client)} · ${esc(q.type)} · <span class="q-${esc(q.status)}">${esc(t(q.status))}</span></div></div>
+      ${btn(t(blocked ? "Allow" : "Block"), { act: "domain", list: blocked ? "allow" : "deny", domain: q.name }, "sm" + (blocked ? "" : " danger"))}</div>`;
+  }).join("") || `<div class="item muted">${t("No queries yet")}</div>`;
+  const ol = (list) => list.length ? `<ol>${list.map(([d, n]) => `<li>${esc(d)} <span class="muted">(${fmtN(n)})</span></li>`).join("")}</ol>` : `<p class="muted">${t("nothing yet")}</p>`;
+  const det = (id, title, body) => `<details class="card" data-id="${id}"${state.open[id] ? " open" : ""}><summary>${esc(t(title))}</summary>${body}</details>`;
+  $("#adbTop").innerHTML = det("tb", "Top blocked", ol(s.top_blocked)) + det("tq", "Top allowed", ol(s.top_queried)) + det("tc", "Top clients", ol(s.top_clients))
+    + det("up", "Upstream DNS servers", `<dl>${s.upstreams.map((u) => `<dt>${esc(u.upstream)}</dt><dd>${esc(t("{ok} ok · {failed} failed", { ok: u.ok, failed: u.failed }))} · ${u.avg_ms ?? "-"} ms${u.last_error ? `<div class="err">${esc(u.last_error)}</div>` : ""}</dd>`).join("")}</dl>`);
+  $("#adbFilter").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.adbFilter));
+}
+
+function renderMusic() {
+  const m = state.byName.music;
+  const form = $("#songForm");
+  if (m?.state !== "running") { form.hidden = true; $("#musicBody").innerHTML = notRunning(m, "The music bot"); return; }
+  if (document.activeElement?.matches?.("[data-volume]")) return; // don't yank the slider away mid-drag
+  const players = state.players;
+  form.hidden = players.length === 0;
+  const sel = form.guild, ids = players.map((p) => p.guild_id).join(",");
+  if (sel.dataset.ids !== ids) {
+    sel.innerHTML = players.map((p) => `<option value="${esc(p.guild_id)}">${esc(p.guild)}</option>`).join("");
+    sel.dataset.ids = ids; sel.hidden = players.length < 2;
+  }
+  if (!players.length) {
+    $("#musicBody").innerHTML = `<div class="card"><h3>${t("Not playing anywhere")}</h3><p class="muted">${t("Join a voice channel and use <b>/play</b> in Discord. Once the bot is in a channel you can control it and add songs from here.")}</p>
+      ${m.status.invite_url ? `<a class="btn" href="${esc(m.status.invite_url)}" target="_blank" rel="noopener">${t("Invite the bot to a server")}</a>` : ""}</div>`;
+    return;
+  }
+  const nextLoop = { off: "track", track: "queue", queue: "off" };
+  const loopIcon = { off: "➡️", track: "🔂", queue: "🔁" };
+  $("#musicBody").innerHTML = players.map((p) => {
+    const c = p.current, g = p.guild_id;
+    const now = c ? `<div class="np">${c.thumbnail ? `<img src="${esc(c.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <div style="min-width:0"><a class="t" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>
+        <div class="muted small">${esc(c.uploader || "")}${c.requester ? " · " + esc(t("for {who}", { who: c.requester })) : ""}</div></div></div>
+      <div class="prog"><i data-pos="${p.position}" data-dur="${c.duration ?? ""}" data-paused="${p.paused ? 1 : 0}" data-at="${state.playersAt}"></i></div>
+      <div class="muted small" style="display:flex;justify-content:space-between"><span class="ptime" data-pos="${p.position}" data-paused="${p.paused ? 1 : 0}" data-at="${state.playersAt}">${fmtTime(p.position)}</span><span>${fmtTime(c.duration)}</span></div>`
+      : `<p class="muted">${t("Nothing playing")}</p>`;
+    const queue = p.queue.map((tr, i) => `<div class="item"><div class="item-main" style="cursor:default"><div class="item-title trunc">${i + 1}. ${esc(tr.title)}</div>
+        <div class="item-sub">${fmtTime(tr.duration)}${tr.requester ? ` · ${esc(tr.requester)}` : ""}</div></div>
+        ${btn("▶", { act: "music", guild: g, op: "skipto", position: i + 1 }, "sm")}${btn("✕", { act: "music", guild: g, op: "remove", position: i + 1 }, "sm danger")}</div>`).join("");
+    return `<div class="card"><h3>${esc(p.guild)} <span class="muted small">· ${esc(p.channel || "")}</span></h3>${now}
+      <div class="ctrl">
+        ${btn(p.paused ? "▶" : "⏸", { act: "music", guild: g, op: p.paused ? "resume" : "pause" }, "icon")}
+        ${btn("⏭", { act: "music", guild: g, op: "skip" }, "icon")}
+        ${btn("🔀", { act: "music", guild: g, op: "shuffle" }, "icon")}
+        ${btn(loopIcon[p.loop], { act: "music", guild: g, op: "loop", mode: nextLoop[p.loop] }, "icon")}
+        ${btn("⏹", { act: "music", guild: g, op: "stop" }, "icon")}
+      </div>
+      <div class="vol"><span>🔊</span><input type="range" min="0" max="200" step="5" value="${p.volume}" data-volume="${esc(g)}" aria-label="${esc(t("Volume"))}"><span class="vval">${p.volume}%</span></div>
+      <div class="muted small" style="margin-top:6px">${esc(t("Loop: {mode}", { mode: t(p.loop) }))}</div>
+      ${p.queue.length ? `<h2>${esc(t("Up next ({n})", { n: p.queue_length }))}</h2><div class="list">${queue}</div>${p.queue_length > p.queue.length ? `<p class="muted small">${esc(t("…and {n} more", { n: p.queue_length - p.queue.length }))}</p>` : ""}
+        <div class="btnrow">${btn(t("Clear queue"), { act: "music", guild: g, op: "clear" }, "sm")}</div>` : ""}
+      <div class="btnrow">${btn(t("Leave channel"), { act: "music", guild: g, op: "leave" }, "sm danger")}</div>
+    </div>`;
+  }).join("");
+  updateProgress();
+}
+
+function updateProgress() {
+  const now = Date.now();
+  const pos = (el) => +el.dataset.pos + (el.dataset.paused === "1" ? 0 : (now - +el.dataset.at) / 1000);
+  document.querySelectorAll(".prog i").forEach((el) => {
+    const d = +el.dataset.dur;
+    el.style.width = d ? `${Math.min(100, 100 * pos(el) / d)}%` : "100%";
+  });
+  document.querySelectorAll(".ptime").forEach((el) => { el.textContent = fmtTime(pos(el)); });
+}
+
+async function renderSystem() {
+  const sysMod = state.byName.sysinfo, on = sysMod?.state === "running";
+  const [info, now, hist] = await Promise.all([api("system"), on ? api("m/sysinfo/now") : null, on ? api("m/sysinfo/history") : null]);
+  let html = `<div class="card"><h3>${esc(info.hostname)}</h3><dl>
+    ${info.model ? `<dt>${t("Model")}</dt><dd>${esc(info.model)}</dd>` : ""}${info.os ? `<dt>${t("OS")}</dt><dd>${esc(info.os)}</dd>` : ""}
+    <dt>${t("Pi up")}</dt><dd>${fmtDur(info.system_uptime)}</dd><dt>raspbpi</dt><dd>${esc(t("v{v} · up {d}", { v: info.version, d: fmtDur(info.server_uptime) }))}</dd>
+    <dt>Python</dt><dd>${esc(info.python)}</dd></dl></div>`;
+  if (now) {
+    const samples = hist?.samples || [];
+    const num = (v, digits = 1, min = 0) => v == null ? "-" : Number(v).toLocaleString(loc(), { minimumFractionDigits: min, maximumFractionDigits: digits });
+    html += `<div class="card"><h3>${t("Health")}</h3><div class="tiles">
+      <div class="tile"><div class="l">${t("Temp")}</div><div class="v">${num(now.cpu_temp_c)}${now.cpu_temp_c != null ? "°" : ""}</div>${spark(samples.map((x) => x.temp), "var(--warn)")}</div>
+      <div class="tile"><div class="l">CPU</div><div class="v">${num(now.cpu_percent)}%</div>${spark(samples.map((x) => x.cpu), "var(--accent)")}</div>
+      <div class="tile"><div class="l">${t("Memory free")}</div><div class="v">${fmtN(now.mem_available_mb)}</div><div class="s">${esc(t("of {n} MB", { n: fmtN(now.mem_total_mb) }))}</div></div>
+      <div class="tile"><div class="l">${t("Disk free")}</div><div class="v">${num(now.disk_free_gb)}</div><div class="s">${esc(t("of {n} GB", { n: num(now.disk_total_gb) }))}</div></div>
+    </div>
+    ${now.throttled?.flags?.length ? `<div class="err" style="margin-top:10px">⚠ ${esc(now.throttled.flags.map((f) => t(f)).join(", "))}${esc(t(" — check the power supply"))}</div>` : ""}
+    <p class="muted small" style="margin-bottom:0">${esc(t("Load {x}", { x: now.load.map((x) => num(x, 2, 2)).join("  ") }))}</p></div>`;
+  } else {
+    html += notRunning(sysMod, "The system monitor");
+  }
+  $("#sysBody").innerHTML = html;
+  renderNotify(await api("notifications?limit=15").catch(() => ({ alerts: [] })));
+  const powerOk = info.allow_power && info.power_available;
+  document.querySelectorAll("button.power").forEach((b) => (b.disabled = !powerOk));
+  $("#powerNote").textContent = !info.allow_power ? t("Reboot/shutdown is turned off in the config (web.allow_power).")
+    : !info.power_available ? t("Reboot/shutdown needs systemd (works on the Pi).")
+    : !info.under_systemd ? t("raspbpi isn't running under systemd here, so 'Restart raspbpi' will only stop it.") : "";
+}
+
+function renderNotify(history) {
+  const n = state.byName.notify;
+  let top;
+  if (n?.state === "running") {
+    const st = n.status;
+    const other = st.server !== "https://ntfy.sh" ? t(", choose <i>Use another server</i>: {s}", { s: esc(st.server) }) : "";
+    top = `<p style="margin-top:0">${t("Alerts are pushed to the <b>ntfy</b> app, topic {topic}", { topic: `<code class="topic">${esc(st.topic)}</code>` })}</p>
+      <ol class="small muted" style="margin:0 0 4px">
+        <li>${t("Install <b>ntfy</b> from the Play Store (or F-Droid).")}</li>
+        <li>${t("Tap <b>+</b>, enter the topic above{server}, and subscribe.", { server: other })}</li>
+        <li>${t("Tap <b>Send test</b> below.")}</li></ol>
+      <div class="btnrow grow">${btn(t("Send test"), { act: "notifytest" }, "primary")}<a class="btn" href="${esc(st.subscribe_url)}" target="_blank" rel="noopener">${t("Open topic")}</a></div>
+      ${st.last_error ? `<div class="err">${esc(t("Last delivery problem: {e}", { e: st.last_error }))}${st.pending ? esc(t(" ({n} waiting)", { n: st.pending })) : ""}</div>` : ""}
+      <p class="muted small" style="margin-bottom:0">${esc(t("{n} sent", { n: st.sent }))}${st.suppressed ? esc(t(" · {n} repeats held back", { n: st.suppressed })) : ""}. ${t("Switch the <b>notify</b> module off on the Home tab to mute.")}</p>`;
+  } else if (n) {
+    top = `<p class="muted" style="margin-top:0">${esc(t("Phone notifications are {state}.", { state: stateName(n.state) }))}</p>${n.error ? `<div class="err">${esc(n.error)}</div>` : ""}
+      ${n.state === "unavailable" ? "" : `<div class="btnrow">${btn(t("Turn on"), { act: "module", op: "start", name: "notify" }, "primary")}</div>`}`;
+  } else {
+    top = `<p class="muted" style="margin-top:0">${t("Add a <code>notify:</code> section to the config to get alerts on your phone (see README).")}</p>`;
+  }
+  $("#notifyBody").innerHTML = `<div class="card"><h3>${t("Notifications")}</h3>${top}</div>
+    ${history.alerts.length ? `<h2>${t("Alert history")}</h2><div class="list">${alertList(history.alerts)}</div>` : ""}`;
+}
+
+async function renderLogs() {
+  const r = await api(`logs?after=${state.logAfter}&limit=500`);
+  if (r.last_id < state.logAfter) { state.logs = []; state.logAfter = 0; state.logsDirty = true; return renderLogs(); } // server restarted
+  if (r.logs.length) {
+    state.logs.push(...r.logs);
+    if (state.logs.length > 1500) state.logs.splice(0, state.logs.length - 1500);
+    state.logAfter = r.logs[r.logs.length - 1].id; state.logsDirty = true;
+  }
+  const sel = $("#logModule"), names = state.modules.map((m) => m.name).join(",") + lang;
+  if (sel.dataset.names !== names) {
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${esc(t("All modules"))}</option>` + state.modules.map((m) => `<option>${esc(m.name)}</option>`).join("");
+    sel.value = cur; sel.dataset.names = names;
+  }
+  if (!state.logsDirty) return;
+  state.logsDirty = false;
+  const min = LEVELS[$("#logLevel").value] || 0, mod = sel.value;
+  const rows = state.logs.filter((l) => (LEVELS[l.level] || 0) >= min && (!mod || l.logger === "raspbpi." + mod || l.logger.startsWith("raspbpi." + mod + ".")));
+  const box = $("#logBox");
+  box.innerHTML = rows.slice(-600).map((l) => `<div class="log L-${esc(l.level)}"><span class="muted">${esc(fmtClock(l.time))}</span> <span class="lv">${esc(l.level.slice(0, 4))}</span> <span class="lg">${esc(l.logger.replace(/^raspbpi\./, ""))}</span> ${esc(l.message)}</div>`).join("")
+    || `<div class="muted">${t(mod || min > 10 ? "No log lines for this filter yet." : "No log lines yet.")}</div>`;
+  if ($("#logFollow").checked) box.scrollTop = box.scrollHeight;
+}
+
+// ================================================================= groceries
+const groc = { catalog: null, version: undefined, list: { items: {}, total: 0, remaining: 0, count: 0 }, mode: "pick", search: "", pending: 0 };
+
+async function renderGroceries() {
+  const g = state.byName.groceries;
+  if (g?.state !== "running") { $("#grocMain").hidden = true; $("#grocFileCard").hidden = true; $("#grocEmpty").innerHTML = notRunning(g, "The grocery planner"); return; }
+  $("#grocFileCard").hidden = false;
+  const list = await api("m/groceries/list");
+  if (!groc.catalog || list.catalog_version !== groc.version) {
+    groc.catalog = await api("m/groceries/catalog");
+    groc.version = groc.catalog.version;
+  }
+  if (!groc.pending) groc.list = list;
+  drawGroceries();
+}
+
+function grocTotals() {
+  const byId = Object.fromEntries(groc.catalog.items.map((i) => [i.id, i]));
+  let total = 0, remaining = 0, n = 0;
+  for (const [id, e] of Object.entries(groc.list.items)) {
+    const it = byId[id]; if (!it) continue;
+    e.line_total = e.qty * it.step_price; total += e.line_total; n++;
+    if (!e.checked) remaining += e.line_total;
+  }
+  Object.assign(groc.list, { total, remaining, count: n });
+}
+
+/** All search words must appear in the name or category (any language, diacritics ignored). */
+function grocMatches(it) {
+  const words = fold(groc.search).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = fold(`${it.name} ${it.category} ${it.amount}`);
+  return words.every((w) => hay.includes(w));
+}
+
+function drawGroceries() {
+  const c = groc.catalog, has = !!(c && c.items.length);
+  $("#grocMain").hidden = !has;
+  $("#grocFile").innerHTML = c?.has_csv
+    ? `<b>${esc(c.source_name || "catalog.csv")}</b> · ${esc(t("{n} in {c} categories · saved {t}", { n: items(c.csv_items), c: c.categories.length, t: fmtTs(c.saved_at || c.uploaded_at) }))}<br>
+       <span class="muted">${esc(t("Everything at last shop's amounts: {x}", { x: `${money(c.csv_total)} ${c.currency}` }))}</span>
+       ${c.warnings?.length ? `<div class="err">${c.warnings.map((w) => esc(tServer(w))).join("<br>")}</div>` : ""}`
+    : `<span class="muted">${t("No price list yet.")}</span>`;
+  $("#grocEmpty").innerHTML = has ? "" : `<div class="card"><h3>${t("Upload your price list")}</h3>
+      <p class="muted">${t("A CSV file with the columns <b>Item, Category, Amount, Price per unit, Total</b> (Total = what you paid for that amount). Upload a new one whenever prices change; your list is kept.")}</p>
+      ${c?.error ? `<div class="err">${esc(tServer(c.error))}</div>` : ""}
+      <div class="btnrow">${btn(t("Upload CSV"), { act: "grocpick" }, "primary")}${btn(esc(t("+ Add item")), { act: "grocnew" })}</div></div>`;
+  $("#grocUndoRow").hidden = !c?.undo;
+  if (!has) return;
+  const L = groc.list;
+  $("#grocTotal").textContent = `${money(L.total)} ${c.currency}`;
+  const ticked = Object.values(L.items).filter((e) => e.checked).length;
+  $("#grocCount").textContent = !L.count ? t("Tap + to add items") : items(L.count) + (ticked ? " · " + t("{x} still to buy", { x: money(L.remaining) }) : "");
+  $("#grocMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === groc.mode));
+  $("#grocSearchClear").hidden = !groc.search;
+  drawBudget();
+  $("#grocPick").hidden = groc.mode !== "pick";
+  $("#grocList").hidden = groc.mode !== "list";
+  groc.mode === "pick" ? drawPick() : drawList();
+}
+
+function grocRow(it) {
+  const qty = groc.list.items[it.id]?.qty || 0;
+  return `<div class="item gitem${qty ? " on" : ""}">
+    <div class="item-main" style="cursor:default"><div class="gname">${esc(it.name)}</div>
+      <div class="gsub"><span>${esc(it.step)} · ${money(it.step_price)}</span></div>
+      <div class="gtools"><button ${attrs({ act: "grocedit", id: it.id })} aria-label="${esc(t("Rename {name}", { name: it.name }))}">✎</button><button ${attrs({ act: "grocdel", id: it.id })} aria-label="${esc(t("Delete {name}", { name: it.name }))}">🗑</button></div></div>
+    <div class="gright">${qty ? `<div class="gline">${money(qty * it.step_price)}</div>` : ""}
+      <div class="stepper"><button ${attrs({ act: "grocadd", id: it.id, d: -1 })} ${qty ? "" : "disabled"} aria-label="${esc(t("Less {name}", { name: it.name }))}">−</button><span>${qty}</span><button ${attrs({ act: "grocadd", id: it.id, d: 1 })} aria-label="${esc(t("More {name}", { name: it.name }))}">+</button></div>
+    </div></div>`;
+}
+
+const noMatch = () => `<div class="card muted">${esc(t("Nothing matches “{q}”.", { q: groc.search.trim() }))}</div>`;
+
+function drawPick() {
+  const byCat = {};
+  for (const it of groc.catalog.items) if (grocMatches(it)) (byCat[it.category] ||= []).push(it);
+  $("#grocCatalog").innerHTML = groc.catalog.categories.filter((cat) => byCat[cat])
+    .map((cat) => `<h2>${esc(cat)}</h2><div class="list">${byCat[cat].map(grocRow).join("")}</div>`).join("") || noMatch();
+}
+
+function checkRow(it) {
+  const e = groc.list.items[it.id];
+  return `<div class="item gcheck${e.checked ? " done" : ""}" ${attrs({ act: "grocchk", id: it.id })}>
+    <span class="box">${e.checked ? "✓" : ""}</span>
+    <div class="item-main"><div class="gname">${esc(it.name)}</div><div class="item-sub">${e.qty} × ${esc(it.step)}</div></div>
+    <div class="gline">${money(e.line_total ?? e.qty * it.step_price)}</div></div>`;
+}
+
+function drawList() {
+  const all = groc.catalog.items, onList = all.filter((it) => groc.list.items[it.id]);
+  if (groc.search.trim()) {
+    // searching: matches on your list (tick them off) + matches you can still add
+    const mine = onList.filter(grocMatches), more = all.filter((it) => !groc.list.items[it.id] && grocMatches(it));
+    $("#grocListBody").innerHTML = (mine.length ? `<h2>${t("On your list")}</h2><div class="list">${mine.map(checkRow).join("")}</div>` : "")
+      + (more.length ? `<h2>${t("Add from the price list")}</h2><div class="list">${more.map(grocRow).join("")}</div>` : "") || noMatch();
+    return;
+  }
+  if (!onList.length) { $("#grocListBody").innerHTML = `<div class="card muted">${t("Your list is empty. Go to <b>Pick</b> and tap +.")}</div>`; return; }
+  const byCat = {};
+  for (const it of onList) (byCat[it.category] ||= []).push(it);
+  $("#grocListBody").innerHTML = Object.entries(byCat).map(([cat, its]) => {
+    its.sort((a, b) => groc.list.items[a.id].checked - groc.list.items[b.id].checked);
+    return `<h2>${esc(cat)}</h2><div class="list">${its.map(checkRow).join("")}</div>`;
+  }).join("");
+}
+
+// ---- budget: payday rule mirrors the Pi (raspbpi/modules/groceries.py)
+const days = (n) => count(n, "day", "days", "zi", "zile");
+function paydayIn(year, month, day, weekend) {  // month: 0-11
+  const d = new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+  const wd = d.getDay();  // 0 Sunday, 6 Saturday
+  if (wd === 6 || wd === 0) {
+    if (weekend === "before") d.setDate(d.getDate() - (wd === 6 ? 1 : 2));
+    else if (weekend === "after") d.setDate(d.getDate() + (wd === 6 ? 2 : 1));
+  }
+  return d;
+}
+function nextPayday(today, day, weekend) {  // first payday strictly after today
+  let y = today.getFullYear(), m = today.getMonth();
+  for (let i = 0; i < 4; i++) {
+    const d = paydayIn(y, m, day, weekend);
+    if (d > today) return d;
+    m === 11 ? (y++, m = 0) : m++;
+  }
+}
+function budgetInfo() {
+  const b = groc.list.budget;
+  if (!b) return null;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const payday = nextPayday(today, b.payday, b.payday_weekend);
+  const daysLeft = Math.max(1, Math.round((payday - today) / 86400000));
+  const info = { budget: b.budget, payday, daysLeft, weekend: b.payday_weekend, paydayDay: b.payday };
+  if (b.budget != null) {
+    info.left = b.budget - groc.list.total;
+    const usable = Math.max(info.left, 0);
+    info.perDay = usable / daysLeft;
+    info.perWeek = Math.min(info.perDay * 7, usable);
+  }
+  return info;
+}
+const fmtDate = (d) => d.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
+
+function drawBudget() {
+  const info = budgetInfo(), cur = groc.catalog?.currency || "";
+  if (!info) return;
+  const bi = $("#budgetInput"), pi = $("#paydayInput");
+  if (document.activeElement !== bi) bi.value = info.budget == null ? "" : (lang === "ro" ? String(info.budget).replace(".", ",") : String(info.budget));
+  if (document.activeElement !== pi) pi.value = info.paydayDay;
+  const salary = `<dt>${t("Next salary")}</dt><dd>${esc(t("{date} · in {n}", { date: fmtDate(info.payday), n: days(info.daysLeft) }))}</dd>`;
+  const rule = info.weekend === "before" ? "Weekend paydays move to the Friday before." : info.weekend === "after" ? "Weekend paydays move to the Monday after." : "";
+  const line = $("#grocBudgetLine");
+  if (info.budget == null) {
+    $("#budgetBody").innerHTML = `<dl>${salary}</dl><p class="muted small">${t("Enter your budget to see what's left after this list and how much you can spend per day and per week until payday.")}${rule ? " " + t(rule) : ""}</p>`;
+    $("#budgetSummary").textContent = "";
+    line.hidden = true;
+    return;
+  }
+  const over = info.left < 0, cls = over ? "bbad" : "bok";
+  const leftText = over ? t("Over budget by {x}", { x: `${money(-info.left)} ${cur}` }) : `${money(info.left)} ${cur}`;
+  $("#budgetBody").innerHTML = `<dl>
+      <dt>${t("On the list")}</dt><dd>${money(groc.list.total)} ${esc(cur)}</dd>
+      <dt>${t("Left")}</dt><dd class="${cls}"><b>${esc(leftText)}</b></dd>
+      ${salary}</dl>
+    <div class="tiles" style="margin-top:12px">
+      <div class="tile"><div class="l">${t("Per day")}</div><div class="v ${cls}">${money(info.perDay)}</div><div class="s">${esc(t("{c} / day", { c: cur }))}</div></div>
+      <div class="tile"><div class="l">${t("Per week")}</div><div class="v ${cls}">${money(info.perWeek)}</div><div class="s">${esc(t("{c} / week", { c: cur }))}</div></div>
+    </div>
+    <p class="muted small" style="margin-bottom:0">${t("What's left after this list, spread over the days until your salary.")}${rule ? " " + t(rule) : ""}</p>`;
+  const short = over ? leftText : t("left {x} · {y}/day", { x: money(info.left), y: money(info.perDay) });
+  $("#budgetSummary").textContent = short;
+  $("#budgetSummary").className = "small " + cls;
+  line.textContent = short; line.className = "budgetline " + cls; line.hidden = false;
+}
+
+async function saveBudget(body) {
+  try {
+    const r = await api("m/groceries/budget", body);
+    if (!groc.pending) groc.list = r;
+    drawGroceries();
+  } catch (err) { toast(tServer(err.message)); }
+}
+
+function grocShareText() {
+  const c = groc.catalog, L = groc.list, lines = [`${t("Shopping list")}: ${items(L.count)} · ${money(L.total)} ${c.currency}`];
+  const byCat = {};
+  for (const it of c.items) if (L.items[it.id]) (byCat[it.category] ||= []).push(it);
+  for (const [cat, its] of Object.entries(byCat)) {
+    lines.push("", cat);
+    for (const it of its) {
+      const e = L.items[it.id];
+      lines.push(`${e.checked ? "☑" : "☐"} ${it.name}: ${e.qty} × ${it.step} = ${money(e.qty * it.step_price)}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+async function grocChange(id, update, path, body) {
+  const list = groc.list.items;
+  const next = Math.max(0, Math.min(999, update(list[id]?.qty || 0)));
+  if (next === 0) delete list[id]; else list[id] = { checked: false, ...list[id], qty: next };
+  grocTotals(); drawGroceries();  // instant feedback, the server catches up
+  groc.pending++;
+  try {
+    const r = await api("m/groceries/" + path, body);
+    if (groc.pending === 1) groc.list = r;
+  } finally { groc.pending--; }
+  if (!groc.pending) drawGroceries();
+}
+
+async function grocReload() {
+  groc.catalog = await api("m/groceries/catalog"); groc.version = groc.catalog.version;
+  if (!groc.pending) groc.list = await api("m/groceries/list");
+  drawGroceries();
+}
+
+function grocOpenForm(it) {
+  groc.editing = it ? it.id : "";
+  $("#grocFormTitle").textContent = t(it ? "Edit item" : "Add item");
+  $("#gfName").value = it ? it.name : (groc.search || "").trim();
+  $("#gfCat").value = it ? it.category : "";
+  $("#gfPrice").value = it ? String(it.total) : "";
+  $("#gfAmount").value = it ? it.amount : "";
+  $("#gfCats").innerHTML = (groc.catalog?.categories || []).map((c) => `<option value="${esc(c)}">`).join("");
+  $("#grocSheet").hidden = false;
+  setTimeout(() => $("#gfName").focus(), 50);
+}
+
+function grocCloseForm() { $("#grocSheet").hidden = true; groc.editing = null; }
+
+// ---- receipt scanning: the photo is shrunk and greyed here, the Pi reads it (offline, Tesseract)
+async function receiptBlob(file) {
+  let src = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!src) { src = new Image(); src.src = URL.createObjectURL(file); await src.decode(); }
+  const scale = Math.min(1, 2400 / Math.max(src.width, src.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(src.width * scale); cv.height = Math.round(src.height * scale);
+  const ctx = cv.getContext("2d");
+  ctx.filter = "grayscale(1) contrast(1.3)";
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  return await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.9));
+}
+
+async function grocScan(file) {
+  const sheet = $("#grocScanSheet"), body = $("#scanBody");
+  groc.scan = null; $("#scanSave").hidden = true; sheet.hidden = false;
+  body.innerHTML = `<div class="scanbusy"><span class="spinner"></span><div><b>${esc(t("Reading the receipt…"))}</b><div class="muted small">${esc(t("On a Raspberry Pi 3 this can take up to a minute."))}</div></div></div>`;
+  try {
+    const blob = await receiptBlob(file);
+    const opts = { method: "POST", headers: { "Content-Type": "image/jpeg", ...authHeaders() }, body: blob };
+    if (AbortSignal.timeout) opts.signal = AbortSignal.timeout(300000);
+    const r = await fetch("/api/m/groceries/receipt", opts);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    groc.scan = data;
+    drawScan();
+  } catch (err) {
+    body.innerHTML = `<div class="err">${esc(tServer(err.message))}</div>`;
+  }
+}
+
+function drawScan() {
+  const s = groc.scan, c = groc.catalog || { items: [], categories: [], currency: "RON" }, body = $("#scanBody");
+  const byId = Object.fromEntries(c.items.map((i) => [i.id, i]));
+  const sorted = [...c.items].sort((a, b) => a.name.localeCompare(b.name, "ro"));
+  const opt = (it, sel) => `<option value="${esc(it.id)}"${sel ? " selected" : ""}>${esc(it.name)}</option>`;
+  const raw = `<details style="margin-top:10px"><summary class="small">${esc(t("Text read from the photo"))}</summary><div id="scanRaw">${esc(s.text || "")}</div></details>`;
+  if (!s.items.length) {
+    body.innerHTML = `<p>${esc(t("No items found on the photo. Try again closer, flat, in good light."))}</p>${raw}`;
+    return;
+  }
+  $("#scanSave").hidden = false;
+  const head = esc(t("Found {n} · {x}", { n: items(s.items.length), x: `${money(s.sum)} ${c.currency}` }))
+    + (s.receipt_total != null ? ` · <span class="${Math.abs(s.receipt_total - s.sum) < 0.05 ? "bok" : "bbad"}">${esc(t("receipt total {x}", { x: money(s.receipt_total) }))}</span>` : "");
+  body.innerHTML = `<div class="small" style="font-weight:600">${head}</div>
+    <label style="margin-top:8px"><span>${esc(t("Category for new items"))}</span><input id="scanCat" list="gfCats" maxlength="120" value="${esc(t("From receipt"))}"></label>
+    ${s.items.map((row, i) => {
+      const sugg = (row.suggestions || []).filter((id) => byId[id]);
+      return `<div class="scanrow" data-i="${i}">
+        <input type="checkbox" checked data-scanon="${i}" aria-label="${esc(row.name)}">
+        <div class="scanfields">
+          <input class="sname" value="${esc(row.name)}"${row.match ? " disabled" : ""}>
+          <div class="scangrid"><input class="samount" value="${esc(row.amount)}"><input class="stotal" inputmode="decimal" value="${esc(String(row.total))}"></div>
+          <select class="smatch">
+            <option value="">${esc(t("+ New item"))}</option>
+            ${sugg.length ? `<optgroup label="${esc(t("Update price of"))}">${sugg.map((id) => opt(byId[id], id === row.match)).join("")}</optgroup>` : ""}
+            <optgroup label="${esc(t("All items"))}">${sorted.filter((it) => !sugg.includes(it.id)).map((it) => opt(it, it.id === row.match)).join("")}</optgroup>
+          </select>
+          ${row.remembered ? `<div class="scanhint">${esc(t("remembered from last time"))}</div>` : ""}
+        </div></div>`;
+    }).join("")}${raw}`;
+  $("#gfCats").innerHTML = c.categories.map((x) => `<option value="${esc(x)}">`).join("");
+}
+
+const RENDER = { home: renderHome, adblock: renderAdblock, music: renderMusic, groceries: renderGroceries, system: renderSystem, logs: renderLogs };
+
+// ======================================================================= loop
+function showLogin(err) {
+  state.needLogin = true;
+  $("#login").hidden = false; $("#tabs").hidden = true;
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  const box = $("#loginError");
+  box.hidden = !err;
+  if (err) box.textContent = err.message === "locked" ? t("Too many wrong codes. Try again in {n} min.", { n: Math.ceil(err.retry / 60) }) : t("Wrong code.");
+}
+
+async function tick() {
+  if (state.needLogin) return;  // don't keep sending a wrong code (it would lock this device out)
+  if (state.inflight) { state.again = true; return; }
+  state.inflight = true;
+  try {
+    const { modules } = await api("modules");
+    state.modules = modules; state.byName = Object.fromEntries(modules.map((m) => [m.name, m]));
+    document.querySelectorAll("nav.tabs a[data-module]").forEach((a) => { a.hidden = !state.byName[a.dataset.module]; });
+    $("#login").hidden = true; $("#tabs").hidden = false; $("#conn").className = "conn on";
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + state.view));
+    if ($("#banner").dataset.kind === "offline") banner("");
+    if (state.byName.music?.state === "running" && (state.view === "home" || state.view === "music")) {
+      state.players = (await api("m/music/players")).players; state.playersAt = Date.now();
+    } else if (state.byName.music?.state !== "running") state.players = [];
+    await RENDER[state.view]();
+  } catch (e) {
+    if (e.message === "unauthorized" || e.message === "locked") {
+      showLogin(state.token && (state.tried || e.message === "locked") ? e : null);
+    } else if ($("#banner").dataset.kind !== "power") {
+      $("#conn").className = "conn off"; banner(t("Can't reach the Pi ({e}). Retrying…", { e: tServer(e.message) }), "offline");
+    }
+  } finally {
+    state.inflight = false;
+    if (state.again) { state.again = false; setTimeout(tick, 50); }
+  }
+}
+
+function show(view) {
+  if (!VIEWS.includes(view)) view = "home";
+  state.view = view;
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === view));
+  if (view === "logs") state.logsDirty = true;
+  window.scrollTo(0, 0);
+  tick();
+}
+
+// ==================================================================== actions
+const ACTIONS = {
+  lang(d) {
+    lang = d.v;
+    try { localStorage.setItem("raspbpi-lang", lang); } catch { /* private mode */ }
+    applyStatic(); installHint(); state.logsDirty = true;
+  },
+  async module(d) {
+    if (d.name === "adblock" && d.op === "stop" && !confirm(t("Stopping the ad blocker stops DNS (internet names) for every device using the Pi.\n\nUse 'Pause' on the Ad block tab to keep DNS working.\n\nStop anyway?"))) return;
+    await api(`modules/${d.name}/${d.op}`, {}); toast(`${d.name}: ${t(d.op)}`);
+  },
+  expand(d) { state.expanded.has(d.name) ? state.expanded.delete(d.name) : state.expanded.add(d.name); },
+  async adb(d) {
+    const r = await api("m/adblock/" + d.path, d.minutes ? { minutes: +d.minutes } : {});
+    const msg = { pause: t("Blocking paused for {m} min", { m: d.minutes }), resume: t("Blocking resumed"), "cache/flush": t("Flushed {n} entries", { n: r.flushed }) }[d.path];
+    toast(r.message ? tServer(r.message) : msg || t("Done"));
+  },
+  adbfilter(d) { state.adbFilter = d.v; },
+  goto(d) { location.hash = d.view; },
+  async notifytest() { const r = await api("m/notify/test", {}); toast(tServer(r.message || t("Sent"))); },
+  async domain(d) {
+    if (d.list === "deny" && !confirm(t("Block {d} and all its subdomains?", { d: d.domain }))) return;
+    await api("m/adblock/" + d.list, { domain: d.domain });
+    toast(t(d.list === "allow" ? "{d} allowed" : "{d} blocked", { d: d.domain }));
+  },
+  async music(d) {
+    if (d.op === "leave" && !confirm(t("Disconnect the bot from the voice channel?"))) return;
+    const body = { guild_id: d.guild, action: d.op };
+    if (d.position) body.position = +d.position;
+    if (d.mode) body.mode = d.mode;
+    await api("m/music/control", body);
+  },
+  async power(d) {
+    const msgs = {
+      restart: "Restart the raspbpi service? Everything stops for a few seconds.",
+      reboot: "Reboot the Raspberry Pi? It will be offline for about a minute (and so will ad blocking).",
+      shutdown: "Shut down the Raspberry Pi?\n\nIt will stay off until you unplug and replug the power. Devices that use it for DNS lose internet names until then.",
+    };
+    if (!confirm(t(msgs[d.op]))) return;
+    const r = await api("system/" + d.op, {});
+    banner(d.op === "shutdown" ? t("Shutting down. You can unplug the Pi once its green light stops blinking.") : tServer(r.message || t("Working…")), "power");
+    setTimeout(() => { if ($("#banner").dataset.kind === "power") banner("", ""); }, d.op === "restart" ? 15000 : 90000);
+  },
+  grocmode(d) { groc.mode = d.v; $("#grocText").hidden = true; drawGroceries(); window.scrollTo(0, 0); },
+  async grocadd(d) { await grocChange(d.id, (q) => q + Number(d.d), "list/add", { id: d.id, delta: Number(d.d) }); },
+  async grocset(d) { await grocChange(d.id, () => Number(d.qty), "list/set", { id: d.id, qty: Number(d.qty) }); },
+  async grocchk(d) {
+    const e = groc.list.items[d.id]; if (!e) return;
+    e.checked = !e.checked; grocTotals(); drawGroceries();
+    groc.pending++;
+    try { const r = await api("m/groceries/list/check", { id: d.id, checked: e.checked }); if (groc.pending === 1) groc.list = r; } finally { groc.pending--; }
+  },
+  async grocusual() {
+    if (groc.list.count && !confirm(t("Replace your list with everything you bought last time?"))) return;
+    groc.list = await api("m/groceries/list/usual", {}); drawGroceries();
+    toast(t("Last shop: {n}, {x}", { n: items(groc.list.count), x: `${money(groc.list.total)} ${groc.list.currency}` }));
+  },
+  async grocclear(d) {
+    if (d.scope !== "checked" && groc.list.count && !confirm(t("Clear the whole shopping list?"))) return;
+    groc.list = await api("m/groceries/list/clear", { scope: d.scope }); drawGroceries();
+  },
+  grocnew() { grocOpenForm(null); },
+  grocedit(d) { grocOpenForm(groc.catalog.items.find((i) => i.id === d.id)); },
+  grocformclose() { grocCloseForm(); },
+  async grocdel(d) {
+    const it = groc.catalog.items.find((i) => i.id === d.id); if (!it) return;
+    if (!confirm(t("Delete “{name}”?", { name: it.name }))) return;
+    await api("m/groceries/items/delete", { id: it.id });
+    await grocReload(); toast(t("Deleted"));
+  },
+  async grocundo() {
+    await api("m/groceries/items/undo", {});
+    await grocReload(); toast(t("Undone"));
+  },
+  grocscan() { $("#grocScanInput").click(); },
+  grocscanclose() { $("#grocScanSheet").hidden = true; groc.scan = null; },
+  grocpick() { $("#grocUpload").click(); },
+  async grocdownload() {
+    const r = await fetch("/api/m/groceries/catalog.csv", { headers: authHeaders() });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || t("download failed"));
+    const url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+    a.href = url; a.download = groc.catalog?.source_name || "groceries.csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  },
+  async grocshare() {
+    const text = grocShareText();
+    if (navigator.share) {
+      try { await navigator.share({ title: t("Shopping list"), text }); return; } catch (err) { if (err.name === "AbortError") return; }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); toast(t("List copied")); return; } catch { /* permission refused: use the text box */ }
+    }
+    const ta = $("#grocText"); ta.hidden = false; ta.value = text; ta.focus(); ta.select();
+    try { toast(t(document.execCommand("copy") ? "List copied" : "Select the text and copy it")); } catch { toast(t("Select the text and copy it")); }
+  },
+  logout() { if (!confirm(t("Forget the dashboard code on this device?"))) return; localStorage.removeItem("raspbpi-token"); location.reload(); },
+};
+
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  e.preventDefault();
+  const fn = ACTIONS[el.dataset.act];
+  if (!fn) return;
+  el.disabled = true;
+  try { await fn(el.dataset, el); } catch (err) { toast(tServer(err.message)); }
+  el.disabled = false;
+  tick();
+});
+document.addEventListener("toggle", (e) => { if (e.target.dataset?.id) state.open[e.target.dataset.id] = e.target.open; }, true);
+document.addEventListener("input", (e) => {
+  if (e.target.matches("[data-volume]")) e.target.parentElement.querySelector(".vval").textContent = e.target.value + "%";
+});
+document.addEventListener("change", async (e) => {
+  const el = e.target;
+  if (el.matches("[data-volume]")) {
+    try { await api("m/music/control", { guild_id: el.dataset.volume, action: "volume", value: +el.value }); } catch (err) { toast(tServer(err.message)); }
+    el.blur(); tick();
+  } else if (el.id === "logLevel" || el.id === "logModule") { state.logsDirty = true; tick(); }
+});
+
+$("#grocSheet").addEventListener("click", (e) => { if (e.target.id === "grocSheet") grocCloseForm(); });
+$("#grocForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const save = $("#gfSave"); save.disabled = true;
+  try {
+    const body = { name: $("#gfName").value, category: $("#gfCat").value.trim() || t("Other"), total: $("#gfPrice").value, amount: $("#gfAmount").value };
+    if (groc.editing) {
+      await api("m/groceries/items/edit", { id: groc.editing, ...body });
+      toast(t("Saved"));
+    } else {
+      await api("m/groceries/items/add", { ...body, qty: 1 });
+      toast(t("Added: {name}", { name: body.name.trim() }));
+    }
+    grocCloseForm(); await grocReload();
+  } catch (err) { toast(tServer(err.message)); }
+  save.disabled = false;
+});
+
+$("#grocScanInput").addEventListener("change", (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (file) grocScan(file);
+});
+$("#scanBody").addEventListener("change", (e) => {
+  const row = e.target.closest(".scanrow"); if (!row) return;
+  if (e.target.matches("[data-scanon]")) row.classList.toggle("off", !e.target.checked);
+  if (e.target.matches(".smatch")) row.querySelector(".sname").disabled = !!e.target.value;
+});
+$("#scanForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const rows = [...document.querySelectorAll("#scanBody .scanrow")].filter((r) => r.querySelector("[data-scanon]").checked).map((r) => ({
+    receipt_name: groc.scan.items[+r.dataset.i].receipt_name,
+    name: r.querySelector(".sname").value, amount: r.querySelector(".samount").value,
+    total: r.querySelector(".stotal").value, match: r.querySelector(".smatch").value || null,
+  }));
+  if (!rows.length) { toast(t("Nothing selected")); return; }
+  const save = $("#scanSave"); save.disabled = true;
+  try {
+    const res = await api("m/groceries/receipt/apply", { category: $("#scanCat").value.trim() || t("From receipt"), rows });
+    $("#grocScanSheet").hidden = true; groc.scan = null;
+    await grocReload();
+    toast(t("Added {a}, updated {u}", { a: res.added, u: res.updated }));
+  } catch (err) { toast(tServer(err.message)); }
+  save.disabled = false;
+});
+
+$("#domainForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, domain = form.domain.value.trim().toLowerCase(), which = e.submitter?.name || "check";
+  if (!domain) return;
+  const out = $("#domainResult");
+  try {
+    if (which === "check") {
+      const r = await api("m/adblock/check?domain=" + encodeURIComponent(domain));
+      out.innerHTML = r.blocked
+        ? `<b class="q-blocked">${esc(t("{d} is blocked", { d: r.domain }))}</b> ${esc(t("by {source} rule {rule}", { source: t(r.source), rule: "" }))}<code>${esc(r.rule)}</code>`
+        : `<b class="q-local">${esc(t("{d} is allowed", { d: r.domain }))}</b>${r.source ? ` (${esc(t(r.source))}: <code>${esc(r.rule)}</code>)` : ""}${r.paused ? esc(t(" — blocking is paused")) : ""}`;
+    } else {
+      await api("m/adblock/" + which, { domain });
+      out.textContent = t(which === "allow" ? "{d} added to your allowlist" : "{d} added to your blocklist", { d: domain });
+      tick();
+    }
+  } catch (err) { out.textContent = tServer(err.message); }
+});
+
+$("#songForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target, query = form.query.value.trim();
+  if (!query) return;
+  const b = form.querySelector("button"); b.disabled = true; b.textContent = "…";
+  try {
+    const r = await api("m/music/control", { guild_id: form.guild.value, action: "play", query });
+    toast(r.added > 1 ? t("Queued {n} tracks from {t}", { n: r.added, t: r.title }) : t("Queued {t}", { t: r.title }));
+    form.query.value = ""; form.query.blur();
+  } catch (err) { toast(tServer(err.message)); }
+  b.disabled = false; b.textContent = t("Add"); tick();
+});
+
+const search = $("#grocSearch");
+search.addEventListener("input", () => { groc.search = search.value; if (groc.catalog) drawGroceries(); });
+search.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search.blur(); } });  // hide the keyboard
+$("#grocSearchClear").addEventListener("click", () => { search.value = ""; groc.search = ""; drawGroceries(); search.focus(); });
+
+const budgetInput = $("#budgetInput"), paydayInput = $("#paydayInput");
+budgetInput.addEventListener("change", () => {
+  const raw = budgetInput.value.trim().replace(/\s/g, "");
+  saveBudget({ budget: raw === "" ? null : raw.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".") });
+});
+paydayInput.addEventListener("change", () => { if (paydayInput.value) saveBudget({ payday: Number(paydayInput.value) }); });
+for (const el of [budgetInput, paydayInput]) el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+
+$("#grocUpload").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw new Error(t("That file is too big for a price list (max 1 MB)"));
+    const r = await fetch(`/api/m/groceries/catalog?name=${encodeURIComponent(file.name)}`, {
+      method: "POST", headers: { "Content-Type": "text/csv", ...authHeaders() }, body: await file.text(),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    groc.version = undefined;
+    toast(t("Price list updated: {n}", { n: items(data.items) }));
+    if (data.warnings?.length) alert(`${t("Uploaded {n}. Some rows were skipped:", { n: items(data.items) })}\n\n${data.warnings.map(tServer).join("\n")}`);
+  } catch (err) { alert(tServer(err.message)); }
+  tick();
+});
+
+$("#loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  state.token = $("#tokenInput").value.trim();
+  localStorage.setItem("raspbpi-token", state.token);
+  state.needLogin = false; state.tried = true;
+  show(state.view);
+});
+
+// ================================================================ install/PWA
+const standalone = matchMedia("(display-mode: standalone)").matches;
+function installHint() {
+  $("#installNote").textContent = t(standalone ? "Running as an installed app."
+    : state.installEvent ? "Install raspbpi as an app on this phone."
+    : window.isSecureContext ? "To install: browser menu ⋮ → Install app (or Add to Home screen)."
+    : "Add it to your home screen: Chrome menu ⋮ → Add to Home screen. For a full app, and to use it away from home, open it over HTTPS with Tailscale (see the README).");
+}
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); state.installEvent = e; $("#installBtn").hidden = false; installHint(); });
+$("#installBtn").addEventListener("click", async () => {
+  if (!state.installEvent) return;
+  state.installEvent.prompt(); await state.installEvent.userChoice;
+  state.installEvent = null; $("#installBtn").hidden = true; installHint();
+});
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// ====================================================================== start
+applyStatic();
+installHint();
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tick(); });
+setInterval(() => { if (document.visibilityState === "visible") tick(); }, 4000);
+setInterval(updateProgress, 1000);
+api("system").then((s) => { $("#host").textContent = s.hostname; }).catch(() => {});
+show(location.hash.slice(1) || "home");
+</script>
+</body>
+</html>

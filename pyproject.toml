@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raspbpi"
+version = "0.1.0"
+description = "One modular Raspberry Pi home server: network ad blocker, Discord music bot, and more"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.9",
+    "dnslib>=0.9.24",
+    "PyYAML>=6.0",
+    "discord.py[voice]>=2.7",
+    # davey 0.2 changed how voice encryption is switched on; discord.py 2.7.1
+    # doesn't support that yet (bot "speaks" but everyone hears silence)
+    "davey>=0.1.7,<0.2",
+    "yt-dlp[default]>=2026.10.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+raspbpi = "raspbpi.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["raspbpi*"]
+
+[tool.setuptools.package-data]
+raspbpi = ["web/*.html", "web/*.js", "web/*.webmanifest", "web/icons/*", "modules/tidynook/static/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

@@ -1,0 +1,123 @@
+# raspbpi configuration
+# Installed copy lives in /etc/raspbpi/config.yaml. After editing, restart the
+# affected module (dashboard "Restart" button or `raspbpi restart <module>`):
+# a module restart re-reads this file. `sudo systemctl restart raspbpi`
+# restarts everything.
+
+server:
+  data_dir: /var/lib/raspbpi        # caches, downloaded lists, state
+  log_level: INFO                   # DEBUG for troubleshooting
+  language: ro                      # phone notifications: ro (română) or en (English)
+  plugin_dirs:                      # your own modules: drop *.py files here
+    - /etc/raspbpi/modules
+
+web:
+  enabled: true
+  host: 0.0.0.0                     # dashboard reachable from your LAN
+  port: 8080                        # http://<pi-ip>:8080/
+  token: "CHANGE-ME"                # dashboard code; install.sh makes a short one (sudo raspbpi token random)
+  allow_power: true                 # Reboot / Shut down buttons in the dashboard
+
+modules:
+  # ---------------------------------------------------------------- adblock
+  adblock:
+    enabled: true
+    autorestart: true
+    listen: ["0.0.0.0"]             # add "::" for IPv6 clients
+    port: 53
+    # Plain IPs (UDP, TCP fallback), "tcp://IP", or DNS-over-HTTPS URLs.
+    # Use IP-based DoH URLs: the Pi may itself be using this DNS server.
+    upstreams:
+      - 1.1.1.1
+      - 9.9.9.9
+      # - https://1.1.1.1/dns-query
+      # - https://9.9.9.9/dns-query
+    upstream_timeout: 2.5
+    # Send local names to your router so device names keep working:
+    conditional_forwarding: {}
+    #   lan: 192.168.1.1
+    #   168.192.in-addr.arpa: 192.168.1.1
+    blocking_mode: "null"           # "null" (0.0.0.0 / ::), "nxdomain" or "refused"
+    block_ttl: 60
+    blocklists:                     # URLs or local file paths; hosts, domain and ||adblock^ formats
+      - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+      - https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
+      # - https://big.oisd.nl/          # large list (~ +20-30 MB RAM)
+    update_interval_hours: 24
+    # Entries cover the domain and all its subdomains. You can also add/remove
+    # entries at runtime from the dashboard (stored in data_dir/adblock/custom.json).
+    allowlist: []
+    denylist: []
+    regex_allowlist: []
+    regex_denylist: []              # e.g. '^ad[sv]?[0-9]*\.'
+    local_records: {}               # your own DNS names
+    #   pi.home: 192.168.1.2
+    #   nas.home: [192.168.1.10, "fd00::10"]
+    cache_size: 10000
+    query_log: true                 # false = no per-domain stats/log (privacy)
+    query_log_size: 1000
+
+  # ------------------------------------------------------------------ music
+  music:
+    enabled: true
+    autorestart: true
+    token: ""                       # Discord bot token (or set DISCORD_TOKEN in /etc/raspbpi/env)
+    prefix: "!"                     # !play ... (slash commands /play always work)
+    prefix_commands: true           # needs "Message Content Intent" enabled in the Developer Portal
+    sync_commands: true             # register slash commands at startup
+    guild_ids: []                   # server IDs for instant slash-command updates (optional)
+    status_text: "/play"
+    default_volume: 50              # percent, 0-200
+    max_queue: 500
+    max_playlist: 100               # tracks taken from one playlist link
+    idle_timeout: 300               # leave after N seconds with nothing to play
+    alone_timeout: 60               # leave N seconds after everyone else left
+    announce_tracks: true           # post "Now playing" messages
+    search: ytsearch                # or scsearch (SoundCloud)
+    force_ipv4: true
+    cookies_file: ""                # Netscape cookies.txt if YouTube asks you to sign in
+    js_runtimes: []                 # [] = auto-detect deno/node/bun on PATH
+    ytdlp_options: {}               # passed straight to yt_dlp.YoutubeDL
+
+  # ---------------------------------------------------------------- sysinfo
+  sysinfo:
+    enabled: true
+    interval: 30                    # seconds between samples
+    temp_warning: 75                # alert above this CPU temperature (C)
+    disk_warning_gb: 1.0            # alert when the SD card has less free space
+    mem_warning_mb: 50              # alert when available memory drops below
+
+  # -------------------------------------------------------------- groceries
+  # Upload your price list (CSV) from the dashboard's Groceries tab.
+  groceries:
+    enabled: true
+    currency: RON                   # used when the CSV header doesn't say, e.g. "Total (RON)"
+    payday: 6                       # salary day (also editable in the app)
+    payday_weekend: before          # salary on Sat/Sun counts as: before (Friday), after (Monday), none
+
+  # -------------------------------------------------------------- tidy nook
+  # http://<pi-ip>:4321 - install.sh downloads Tidy Nook from GitHub into /opt/tidy-nook
+  tidynook:
+    enabled: true
+    port: 4321
+    users: [Alice, Bob]             # "who's using Tidy Nook?" choices; each gets their own data
+    music_dir: ""                   # default /var/lib/raspbpi/tidynook/music
+
+  # ----------------------------------------------------------------- notify
+  # Phone notifications: install the "ntfy" app, tap +, subscribe to the topic below.
+  notify:
+    enabled: true
+    server: https://ntfy.sh         # or your own ntfy server
+    topic: "GENERATED-TOPIC"        # acts as a password on ntfy.sh: keep it random
+    token: ""                       # only for protected topics / self-hosted servers
+    min_priority: 2                 # 2 = include silent "Pi is up" messages; 3 = only real news
+    repeat_minutes: 30              # same alert at most once per N minutes
+    click_url: ""                   # opened when you tap a notification; e.g. your
+                                    # https://<pi>.<tailnet>.ts.net address (default: http://<pi-ip>:8080)
+    events:                         # turn categories off with false
+      module_failed: true
+      module_recovered: true
+      startup: true                 # "Pi is up" / "restarted unexpectedly (power cut?)"
+      health: true                  # heat, under-voltage, disk, memory
+      dns: true                     # internet / upstream DNS down
+      custom: true                  # `raspbpi notify ...` and your own modules
