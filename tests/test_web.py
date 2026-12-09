@@ -88,3 +88,23 @@ async def test_wrong_codes_are_throttled(make_manager):
         assert r.status == 200  # the right code still works
     finally:
         await client.close()
+
+
+async def test_open_warning_only_for_non_loopback_bind(make_manager, caplog):
+    from raspbpi.core.web import is_loopback
+
+    assert is_loopback("127.0.0.1") and is_loopback("localhost") and is_loopback("::1")
+    assert not is_loopback("0.0.0.0") and not is_loopback("192.168.1.10")
+
+    msg = "web.token is empty"
+    for host, expect_warning in (("127.0.0.1", False), ("0.0.0.0", True)):
+        caplog.clear()
+        manager = make_manager({"echo": {"enabled": False}})
+        server = WebServer(manager, {"token": "", "host": host, "port": 0})
+        with caplog.at_level("WARNING", logger="raspbpi.web"):
+            await server.start()
+        try:
+            warned = any(msg in r.getMessage() for r in caplog.records)
+            assert warned is expect_warning, host
+        finally:
+            await server.stop()

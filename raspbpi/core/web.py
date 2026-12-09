@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import ipaddress
 import json
 import logging
 import time
@@ -47,6 +48,16 @@ NO_CACHE = {"Cache-Control": "no-cache"}
 # Wrong codes allowed per device (IP) per window before it has to wait.
 MAX_FAILED_LOGINS = 10
 FAILED_LOGIN_WINDOW = 300.0
+
+
+def is_loopback(host: str) -> bool:
+    """True when ``host`` only accepts connections from this machine."""
+    if host.strip().lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip().strip("[]")).is_loopback
+    except ValueError:
+        return False
 
 
 def _json(data: Any, status: int = 200) -> web.Response:
@@ -94,7 +105,7 @@ class WebServer:
         site = web.TCPSite(self._runner, self.host, self.port)
         await site.start()
         log.info("Dashboard on http://%s:%d/", self.host, self.port)
-        if not self.token:
+        if not self.token and not is_loopback(self.host):
             log.warning("web.token is empty: the API is open to anyone on your network")
 
     async def stop(self) -> None:
