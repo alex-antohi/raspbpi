@@ -42,7 +42,7 @@ def demo_requested(flag: bool = False) -> bool:
 
 def demo_config(data_dir: str, port: int | None = None) -> dict[str, Any]:
     """Default config, made safe for a laptop: local only, no code, no power buttons."""
-    web: dict[str, Any] = {"host": "127.0.0.1", "token": "", "allow_power": False}
+    web: dict[str, Any] = {"host": "127.0.0.1", "token": "", "allow_power": False, "hostname": "raspberrypi"}
     if port is not None:
         web["port"] = port
     return deep_merge(

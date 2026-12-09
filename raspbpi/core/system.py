@@ -40,10 +40,10 @@ def _os_name() -> str | None:
     return None
 
 
-def system_info(allow_power: bool) -> dict[str, Any]:
+def system_info(allow_power: bool, hostname: str | None = None) -> dict[str, Any]:
     uptime = _read("/proc/uptime")
     return {
-        "hostname": socket.gethostname(),
+        "hostname": hostname or socket.gethostname(),
         "model": _read("/proc/device-tree/model"),
         "os": _os_name(),
         "kernel": platform.release(),

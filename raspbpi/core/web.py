@@ -76,6 +76,7 @@ class WebServer:
         self.port = int(config.get("port", 8080))
         self.token = str(config.get("token") or "")
         self.allow_power = bool(config.get("allow_power", True))
+        self.hostname = str(config.get("hostname") or "") or None  # demo: fake name
         self.on_restart = on_restart
         self._runner: web.AppRunner | None = None
         self._failures: dict[str, deque[float]] = {}
@@ -217,7 +218,7 @@ class WebServer:
         return _json(alert.to_dict())
 
     async def _system(self, request: web.Request) -> web.Response:
-        return _json(system_info(self.allow_power))
+        return _json(system_info(self.allow_power, self.hostname))
 
     async def _system_action(self, request: web.Request) -> web.Response:
         action = request.match_info["action"]

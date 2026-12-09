@@ -33,6 +33,7 @@ def test_demo_requested_from_flag_or_environment(monkeypatch):
 def test_demo_config_is_local_and_safe(tmp_path):
     cfg = demo.demo_config(str(tmp_path), port=9999)
     assert cfg["web"] == {**cfg["web"], "host": "127.0.0.1", "token": "", "allow_power": False, "port": 9999}
+    assert cfg["web"]["hostname"] == "raspberrypi"
     assert cfg["server"]["plugin_dirs"] == []
     assert load_config(None)["web"]["host"] == "0.0.0.0"  # the real defaults are untouched
 
@@ -45,6 +46,7 @@ async def test_demo_runs_with_fake_sensors_and_dns_data(tmp_path):
         for hardware_only in ("music", "notify", "tidynook"):
             assert states.get(hardware_only, "stopped") != "running", hardware_only
 
+        assert (await (await client.get("/api/system")).json())["hostname"] == "raspberrypi"
         now = await (await client.get("/api/m/sysinfo/now")).json()
         assert 30 < now["cpu_temp_c"] < 80 and now["mem_total_mb"] > 0
         history = await (await client.get("/api/m/sysinfo/history")).json()
